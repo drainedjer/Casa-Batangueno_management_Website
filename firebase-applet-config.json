@@ -1,12 +1,9 @@
 {
-  "projectId": "main-booking-7g33w",
-  "appId": "1:887570159430:web:ecf5e316294972ab6fb747",
-  "apiKey": "AIzaSyAnGIz3y2hbxR0ITVu4cqjtfMFTQWPwwGM",
-  "authDomain": "main-booking-7g33w.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-websysprojectcas-b263a845-61f5-4d5b-bcd6-2065eea35e73",
-  "storageBucket": "main-booking-7g33w.firebasestorage.app",
-  "messagingSenderId": "887570159430",
-  "measurementId": "",
-  "oAuthClientId": "887570159430-ki0r23edq4ou0fuogkon11pl8vm10d1c.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "main-booking-7g33w-e7b0b",
+  "appId": "1:281272034690:web:635871252390f33a8e9b9b",
+  "apiKey": "AIzaSyCKBH31-yDkQCZTXtA-9c4Sg1XfhaEAPzs",
+  "authDomain": "main-booking-7g33w-e7b0b.firebaseapp.com",
+  "storageBucket": "main-booking-7g33w-e7b0b.firebasestorage.app",
+  "messagingSenderId": "281272034690",
+  "measurementId": "G-6K6KMPH5V6"
 }
