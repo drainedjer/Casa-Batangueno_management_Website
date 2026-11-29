@@ -16,12 +16,20 @@ const DATA_FILE = path.join(DATA_DIR, 'store.json');
 let store = null;
 
 function save() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(DATA_FILE, JSON.stringify(store, null, 2));
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(store, null, 2));
+  } catch (err) {
+    console.error('Store save warning:', err.message);
+  }
 }
 
 function reset() {
-  store = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+  if (fs.existsSync(SEED_FILE)) {
+    store = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+  } else {
+    store = JSON.parse(JSON.stringify(require('./seed.json')));
+  }
   recalcRooms();
   save();
   return store;
@@ -29,8 +37,15 @@ function reset() {
 
 function get() {
   if (!store) {
-    if (fs.existsSync(DATA_FILE)) store = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-    else reset();
+    if (fs.existsSync(DATA_FILE)) {
+      try {
+        store = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+      } catch {
+        reset();
+      }
+    } else {
+      reset();
+    }
   }
   return store;
 }
