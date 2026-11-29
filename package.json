@@ -1,0 +1,19 @@
+{
+  "name": "CasaBatangueño",
+  "version": "1.0.0",
+  "description": "CasaBatangueño - Apartment & Dormitory Rental Management System (HTML, CSS, vanilla JS, Node.js, Express)",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "build": "node --check server/server.js server/app.js server/db.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^14.5.1",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^10.6.1"
+  }
+}
