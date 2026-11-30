@@ -1,140 +1,22 @@
-/* customer.js - customer authentication, applications, payments/receipts, and profile portal */
+/* customer.js - customer applications, payments/receipts, and profile portal */
 const app = $('#app');
 let customer = null;
 let apps = [];
 let payments = [];
 const _initSec = new URLSearchParams(location.search).get('section');
 let section = ['applications', 'payments', 'profile'].includes(_initSec) ? _initSec : 'applications';
-let authMode = 'login';
 
 const cApi = (path, opts = {}) => api(path, { ...opts, tokenKey: CUSTOMER_TOKEN_KEY });
 const showErr = (err) => { if (!err?.handled) toast(err.message, true); };
 
+function redirectToSite() {
+  location.replace('/');
+}
+
 function onSessionExpired() {
   localStorage.removeItem(CUSTOMER_TOKEN_KEY);
   customer = null;
-  showAuth('login', 'Session expired.');
-}
-
-// ---------- auth screen ----------
-function showAuth(mode = authMode, msg = '') {
-  authMode = mode;
-  const isReg = authMode === 'register';
-  app.innerHTML = `<div class="login-wrap"><div class="login">
-    <a class="logo" href="/" style="display:block;margin-bottom:6px">Casa<span>Batangueño</span></a>
-    <h2>${isReg ? 'Create Customer Account' : 'Customer Login'}</h2>
-    <p class="muted">${esc(msg) || (isReg ? 'Register to track your rental applications and payments.' : 'Sign in to view your applications, payments, and profile.')}</p>
-    <div class="auth-tabs" role="tablist">
-      <button type="button" class="${!isReg ? 'on' : ''}" data-tab="login">Log in</button>
-      <button type="button" class="${isReg ? 'on' : ''}" data-tab="register">Create account</button>
-    </div>
-    ${googleLoginButtonHtml(isReg ? 'Sign up with Google' : 'Sign in with Google')}
-    <div class="auth-divider"><span>or</span></div>
-    ${isReg ? `
-    <form id="registerForm">
-      <div class="field"><label>Full name</label><input name="fullName" placeholder="Juan A. Decastro" required autocomplete="name"></div>
-      <div class="field"><label>Email address</label><input name="email" type="email" placeholder="@gmail.com" pattern=".+@gmail\\.com$" title="Please use a @gmail.com email address" required autocomplete="email"></div>
-      <div class="field"><label>Phone (optional)</label><div class="phone-wrap"><span class="phone-prefix">+63</span><input name="phone" type="tel" inputmode="numeric" maxlength="12" placeholder="9** *** ****" autocomplete="tel-national"></div></div>
-      <div class="field"><label>Password</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div>
-      <div class="field"><label>Confirm password</label><input name="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div>
-      <button class="btn" style="width:100%;justify-content:center">Create account</button>
-    </form>` : `
-    <form id="loginForm">
-      <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="username"></div>
-      <div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div>
-      <button class="btn" style="width:100%;justify-content:center">Log in</button>
-      <details class="demo-box">
-        <summary>Demo accounts</summary>
-        <div class="demo-btns">
-          <button type="button" data-fill="customer@gmail.com|Papi123!"><strong>Customer</strong><span>customer@gmail.com</span></button>
-          <button type="button" data-fill="owner@casa-bat.com|Owner123!"><strong>Owner</strong><span>owner@casa-bat.com</span></button>
-          <button type="button" data-fill="admin@casa-bat.com|Admin123!"><strong>Admin</strong><span>admin@casa-bat.com</span></button>
-          <button type="button" data-fill="staff@casa-bat.com|Staff123!"><strong>Staff</strong><span>staff@casa-bat.com</span></button>
-        </div>
-      </details>
-    </form>`}
-    <div class="auth-links">
-      <a href="/">← Back to public site</a>
-    </div>
-  </div></div>`;
-
-  $$('[data-tab]').forEach((b) => (b.onclick = () => showAuth(b.dataset.tab)));
-  bindGoogleLogin(app, async (r) => {
-    if (r.user.role !== 'customer') {
-      localStorage.removeItem(CUSTOMER_TOKEN_KEY);
-      localStorage.setItem(TOKEN_KEY, r.token);
-      location.href = '/owner.html';
-      return;
-    }
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.setItem(CUSTOMER_TOKEN_KEY, r.token);
-    customer = r.user;
-    await startPortal();
-  });
-
-  if (!isReg) {
-    $$('[data-fill]').forEach((b) => (b.onclick = () => {
-      const [e, p] = b.dataset.fill.split('|');
-      $('[name=email]').value = e;
-      $('[name=password]').value = p;
-    }));
-    $('#loginForm').onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        const body = Object.fromEntries(new FormData(e.target));
-        const r = await api('/auth/login', { method: 'POST', body, tokenKey: null });
-        if (r.user.role !== 'customer') {
-          localStorage.removeItem(CUSTOMER_TOKEN_KEY);
-          localStorage.setItem(TOKEN_KEY, r.token);
-          location.href = '/owner.html';
-          return;
-        }
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.setItem(CUSTOMER_TOKEN_KEY, r.token);
-        customer = r.user;
-        await startPortal();
-      } catch (err) { showErr(err); }
-    };
-  } else {
-    const phoneInput = $('#registerForm [name=phone]');
-    if (phoneInput) {
-      phoneInput.addEventListener('input', () => {
-        let d = phoneInput.value.replace(/\D/g, '');
-        if (d.startsWith('63') && d.length > 10) d = d.slice(2);
-        if (d.startsWith('0')) d = d.slice(1);
-        d = d.slice(0, 10);
-        const parts = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 10)].filter(Boolean);
-        phoneInput.value = parts.join(' ');
-      });
-    }
-    $('#registerForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const body = Object.fromEntries(new FormData(e.target));
-      const email = String(body.email || '').trim().toLowerCase();
-      if (!email.endsWith('@gmail.com')) {
-        return toast('Customers must register with a @gmail.com email address.', true);
-      }
-      const digits = String(body.phone || '').replace(/\D/g, '');
-      if (digits && !/^9\d{9}$/.test(digits)) {
-        return toast('Phone number must follow +63 9** *** **** format.', true);
-      }
-      const phone = digits ? `+63 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 10)}` : '';
-      if (body.password !== body.confirmPassword) {
-        return toast('Passwords do not match.', true);
-      }
-      try {
-        const r = await cApi('/auth/register', {
-          method: 'POST',
-          body: { fullName: body.fullName, email, phone, password: body.password },
-        });
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.setItem(CUSTOMER_TOKEN_KEY, r.token);
-        customer = r.user;
-        toast('Account created.');
-        await startPortal();
-      } catch (err) { showErr(err); }
-    };
-  }
+  redirectToSite();
 }
 
 // ---------- portal shell ----------
@@ -160,7 +42,6 @@ async function startPortal() {
       <a class="logo" href="/">Casa<span>Batangueño</span></a>
       ${NAV.map((n) => `<button data-go="${n[0]}">${n[1]}</button>`).join('')}
       <button data-go="__rentals">Browse rentals</button>
-      <button data-go="__site">Public site</button>
     </aside>
     <div class="main">
       <div class="top no-print">
@@ -181,15 +62,15 @@ async function startPortal() {
     const b = e.target.closest('[data-go]');
     if (!b) return;
     if (b.dataset.go === '__rentals') location.href = '/rentals.html';
-    else if (b.dataset.go === '__site') location.href = '/';
     else go(b.dataset.go);
     $('#side').classList.remove('open');
   };
   $('#menu').onclick = () => $('#side').classList.toggle('open');
-  $('#logout').onclick = () => {
+  $('#logout').onclick = async () => {
     localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+    if (typeof firebaseSignOut === 'function') await firebaseSignOut();
     customer = null;
-    showAuth('login', 'You have been logged out.');
+    redirectToSite();
   };
   go(section);
 }
@@ -390,17 +271,17 @@ function renderProfile(view) {
 
 // ---------- boot ----------
 (async function boot() {
-  if (!localStorage.getItem(CUSTOMER_TOKEN_KEY)) return showAuth('login');
+  if (!localStorage.getItem(CUSTOMER_TOKEN_KEY)) return redirectToSite();
   try {
     const me = await cApi('/auth/me');
     if (me.role !== 'customer') {
       localStorage.removeItem(CUSTOMER_TOKEN_KEY);
-      return showAuth('login', 'Please use a customer account.');
+      return redirectToSite();
     }
     customer = me;
     await startPortal();
   } catch {
     localStorage.removeItem(CUSTOMER_TOKEN_KEY);
-    showAuth('login');
+    redirectToSite();
   }
 })();
