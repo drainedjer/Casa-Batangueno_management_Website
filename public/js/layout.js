@@ -43,7 +43,7 @@
         ${isReg ? `
         <form id="registerForm">
           <div class="field"><label>Full name</label><input name="fullName" placeholder="Juan A. Decastro" required autocomplete="name"></div>
-          <div class="field"><label>Email address</label><input name="email" type="email" placeholder="@gmail.com" pattern=".+@gmail\\.com$" title="Please use a @gmail.com email address" required autocomplete="email"></div>
+          <div class="field"><label>Email address</label><input name="email" type="email" placeholder="example@gmail.com" pattern=".+@gmail\\.com$" title="Please use a @gmail.com email address" required autocomplete="email"></div>
           <div class="field"><label>Phone (optional)</label><div class="phone-wrap"><span class="phone-prefix">+63</span><input name="phone" type="tel" inputmode="numeric" maxlength="12" placeholder="9** *** ****" autocomplete="tel-national"></div></div>
           <div class="field"><label>Password</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div>
           <div class="field"><label>Confirm password</label><input name="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div>

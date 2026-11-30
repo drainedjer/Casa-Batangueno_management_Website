@@ -430,8 +430,15 @@ body.cb-public .nav-drop-menu a:hover {
   width: 100%;
   height: 100vh;
   min-height: 680px;
-  overflow: hidden;
+  overflow: visible;
   background: #2a4438;
+}
+
+.hero-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 1;
 }
 
 .slide-stack {
@@ -784,7 +791,7 @@ body.cb-public .nav-drop-menu a:hover {
   width: min(900px, calc(100% - 40px));
   transform: translate3d(-50%, 30px, 0);
   opacity: 0;
-  z-index: 18;
+  z-index: 25;
   transition: transform 1s var(--out), opacity 1s var(--out);
 }
 
@@ -929,7 +936,8 @@ body.cb-public .nav-drop-menu a:hover {
 .search-popover--date {
   left: 50%;
   transform: translateX(-50%) translateY(-8px);
-  width: 320px;
+  width: min(320px, calc(100vw - 24px));
+  box-sizing: border-box;
 }
 
 .search-popover--date.is-open {
@@ -1873,6 +1881,19 @@ body.cb-public #site-footer > footer#contact .footer-copy {
   color: var(--ink-muted);
 }
 
+body.cb-public .timeline .t-step .t-num {
+  background: #a3d9b7;
+  color: var(--ink);
+}
+
+body.cb-public .timeline .t-step .t-subhead {
+  background: #a3d9b7;
+  color: var(--ink);
+  padding: 4px 10px;
+  border-radius: 6px;
+  align-self: flex-start;
+}
+
 /* ---------------- Responsive Breakpoints ---------------- */
 @media (max-width: 1000px) {
   .cb-nav-center,
@@ -2028,11 +2049,22 @@ body.cb-public #site-footer > footer#contact .footer-copy {
     left: 0;
     right: 0;
     width: auto;
+    max-width: none;
     transform: translateY(-8px);
   }
 
   .search-popover--date.is-open {
     transform: translateY(0);
+  }
+
+  .search-popover--date .cal-grid {
+    grid-template-columns: repeat(7, minmax(30px, 1fr));
+    gap: 2px;
+  }
+
+  .search-popover--date .cal-day {
+    width: 100%;
+    height: 34px;
   }
 
   .stays-section {
