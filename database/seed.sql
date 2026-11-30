@@ -104,7 +104,7 @@ INSERT INTO expenses (id, property_id, category_id, description, amount, expense
 (1, 1, 1, 'Common hallway & elevator Meralco bill (Aug)', 5800.00, '2026-08-12', 'Bank Transfer', 'EXP-2026-0801'),
 (2, 2, 3, 'Dual-fiber 500Mbps student Wi-Fi (Sep)', 4500.00, '2026-09-05', 'GCash', 'EXP-2026-0901'),
 (3, 3, 8, 'Front desk & caretaker monthly payroll (Sep)', 14000.00, '2026-09-30', 'Bank Transfer', 'EXP-2026-0902'),
-(4, 1, 2, 'Manila Water bulk building meter (Oct)', 3900.00, '2026-10-09', 'Bank Transfer', 'EXP-2026-1001'),
+(4, 1, 2, 'Batangas City Water District bulk meter (Oct)', 3900.00, '2026-10-09', 'Bank Transfer', 'EXP-2026-1001'),
 (5, 3, 8, 'Front desk & caretaker monthly payroll (Oct)', 14000.00, '2026-10-30', 'Bank Transfer', 'EXP-2026-1002'),
 (6, 1, 1, 'Common hallway & security lighting bill (Nov)', 6400.00, '2026-11-06', 'Bank Transfer', 'EXP-2026-1101'),
 (7, 2, 3, 'Dual-fiber 500Mbps student Wi-Fi (Nov)', 4500.00, '2026-11-04', 'GCash', 'EXP-2026-1102'),
