@@ -1,11 +1,9 @@
-/* layout.js - shared navbar, login overlay modal, and footer for all public pages */
+/* layout.js - shared 74px navbar, login overlay modal, mobile drawer, and footer for all public pages */
 (function initLayout() {
   const NAV_ITEMS = [
-    { href: '/', label: 'Home', match: ['/', '/index.html'] },
     { href: '/rentals.html', label: 'Find a Rental', match: ['/rentals.html'] },
     { href: '/how-it-works.html', label: 'How it Works', match: ['/how-it-works.html'] },
     { href: '/about.html', label: 'About / FAQ', match: ['/about.html'] },
-    { href: '/login.html', label: 'Login', match: ['/login.html', '/owner.html', '/customer.html'], isBtn: true },
   ];
 
   const path = location.pathname || '/';
@@ -139,47 +137,117 @@
 
   const navHost = document.getElementById('site-nav');
   if (navHost) {
-    const publicLinks = NAV_ITEMS.filter((item) => !item.isBtn);
-    const linksHtml = publicLinks.map((item) => {
-      const classes = isActive(item) ? 'active' : '';
+    const linksHtml = NAV_ITEMS.map((item) => {
+      const cls = ['cb-nav-link', isActive(item) ? 'active' : ''].filter(Boolean).join(' ');
       const aria = isActive(item) ? ' aria-current="page"' : '';
-      return `<a${classes ? ` class="${classes}"` : ''} href="${item.href}"${aria}>${esc(item.label)}</a>`;
+      return `<a class="${cls}" href="${item.href}"${aria}>${esc(item.label)}</a>`;
     }).join('');
 
     const hasToken = !!(localStorage.getItem(CUSTOMER_TOKEN_KEY) || localStorage.getItem(TOKEN_KEY));
-    navHost.innerHTML = `<header class="nav"><div class="container">
-      <a class="logo" href="/">Casa<span>Batangueño</span></a>
-      <button class="burger btn ghost sm" id="burger" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
-      <nav class="nav-links" id="navLinks" aria-label="Main navigation">
-        ${linksHtml}
-        <div class="nav-auth-slot" id="navAuthSlot">${hasToken ? '' : '<a id="navLoginBtn" class="btn sm" href="/login.html">Login</a>'}</div>
-      </nav>
-    </div></header>`;
+    const startSolid = document.body.dataset.navSolid === 'true';
 
-    const burger = document.getElementById('burger');
-    const navLinks = document.getElementById('navLinks');
+    navHost.innerHTML = `<header class="nav${startSolid ? ' is-solid' : ''}" id="mainHeader">
+      <div class="cb-nav-inner">
+        <div class="cb-nav-left">
+          <a class="cb-logo" id="brandHomeLink" href="/">Casa<span>Batangueño</span></a>
+          <span class="cb-nav-divider" aria-hidden="true"></span>
+          <a class="cb-nav-loc" href="/rentals.html" title="Alangilan, Batangas City">
+            <span>Alangilan</span>
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </div>
+
+        <nav class="cb-nav-center" aria-label="Main navigation">
+          ${linksHtml}
+        </nav>
+
+        <div class="cb-nav-right">
+          <a class="cb-host-link" href="/owner.html">Host Portal</a>
+          <a class="cb-globe-btn" href="/rentals.html" aria-label="Explore Alangilan map" title="Explore Alangilan map">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5"/>
+              <path d="M2.8 12h18.4M12 2.5c2.6 2.8 4 6.1 4 9.5s-1.4 6.7-4 9.5c-2.6-2.8-4-6.1-4-9.5s1.4-6.7 4-9.5z"/>
+            </svg>
+          </a>
+          <div class="nav-auth-slot" id="navAuthSlot">${hasToken ? '' : ''}</div>
+        </div>
+      </div>
+    </header>
+    <div class="cb-mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
+      ${NAV_ITEMS.map((item) => `<a href="${item.href}">${esc(item.label)}</a>`).join('')}
+      <a href="/owner.html">Host Portal</a>
+      <button type="button" class="cb-drawer-btn" id="drawerAuthBtn">Log in / Sign up</button>
+    </div>`;
+
+    const headerEl = document.getElementById('mainHeader');
     const authSlot = document.getElementById('navAuthSlot');
+    const drawer = document.getElementById('mobileDrawer');
+    const drawerAuthBtn = document.getElementById('drawerAuthBtn');
+    const brandHomeLink = document.getElementById('brandHomeLink');
 
-    const closeMobileMenu = () => {
-      if (navLinks) navLinks.classList.remove('open');
-      if (burger) burger.setAttribute('aria-expanded', 'false');
+    const updateNavSolid = () => {
+      if (!headerEl) return;
+      const detailOpen = typeof window.isDetailOpen === 'function' && window.isDetailOpen();
+      const scrolled = window.scrollY > window.innerHeight * 0.3;
+      headerEl.classList.toggle('is-solid', startSolid || detailOpen || scrolled);
     };
+
+    window.updateNavSolid = updateNavSolid;
+    window.addEventListener('scroll', updateNavSolid, { passive: true });
+    window.addEventListener('resize', updateNavSolid, { passive: true });
+    updateNavSolid();
+
+    if (brandHomeLink) {
+      brandHomeLink.addEventListener('click', (e) => {
+        if (typeof window.isDetailOpen === 'function' && window.isDetailOpen() && typeof window.closeDetailView === 'function') {
+          e.preventDefault();
+          window.closeDetailView();
+        }
+      });
+    }
+
+    const closeDrawer = () => {
+      if (drawer) drawer.classList.remove('open');
+    };
+
+    if (drawerAuthBtn) {
+      drawerAuthBtn.onclick = () => {
+        closeDrawer();
+        openAuthModal('login');
+      };
+    }
 
     const renderNavAuth = (user) => {
       if (!authSlot) return;
       if (!user) {
-        authSlot.innerHTML = '<a id="navLoginBtn" class="btn sm" href="/login.html">Login</a>';
+        authSlot.innerHTML = `<button type="button" id="navLoginBtn" class="cb-nav-pill" aria-label="Account or menu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+          <span class="cb-nav-user-circle" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.4-8 5.3V21h16v-1.7c0-2.9-3.6-5.3-8-5.3z"/>
+            </svg>
+          </span>
+        </button>`;
         const loginBtn = document.getElementById('navLoginBtn');
         if (loginBtn) {
           loginBtn.onclick = (e) => {
             e.preventDefault();
-            closeMobileMenu();
-            openAuthModal('login');
+            if (window.innerWidth <= 1000 && drawer) {
+              drawer.classList.toggle('open');
+            } else {
+              openAuthModal('login');
+            }
           };
         }
+        if (drawerAuthBtn) drawerAuthBtn.style.display = 'block';
         return;
       }
 
+      if (drawerAuthBtn) drawerAuthBtn.style.display = 'none';
       const menuLinks = user.role === 'customer'
         ? `<a href="/customer.html?section=profile" role="menuitem">My Profile</a>
            <a href="/customer.html?section=applications" role="menuitem">My Applications</a>
@@ -227,9 +295,13 @@
 
       document.addEventListener('click', (e) => {
         if (drop && drop.isConnected && !drop.contains(e.target)) setOpen(false);
+        if (drawer && !drawer.contains(e.target) && !e.target.closest('#navLoginBtn')) closeDrawer();
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && drop && drop.isConnected) setOpen(false);
+        if (e.key === 'Escape') {
+          if (drop && drop.isConnected) setOpen(false);
+          closeDrawer();
+        }
       });
 
       if (logoutBtn) {
@@ -237,7 +309,7 @@
           localStorage.removeItem(CUSTOMER_TOKEN_KEY);
           localStorage.removeItem(TOKEN_KEY);
           if (typeof firebaseSignOut === 'function') await firebaseSignOut();
-          closeMobileMenu();
+          closeDrawer();
           renderNavAuth(null);
           toast('You have been logged out.');
         };
@@ -264,22 +336,12 @@
     } else {
       resolveCurrentUser().then((u) => renderNavAuth(u));
     }
-
-    if (burger && navLinks) {
-      burger.onclick = () => {
-        const open = navLinks.classList.toggle('open');
-        burger.setAttribute('aria-expanded', String(open));
-      };
-      navLinks.onclick = (e) => {
-        if (e.target.closest('a')) closeMobileMenu();
-      };
-    }
   }
 
   const footerHost = document.getElementById('site-footer');
   if (footerHost) {
     const year = new Date().getFullYear();
-    footerHost.innerHTML = `<footer id="contact"><div class="container">
+    footerHost.innerHTML = `<footer id="contact">
       <div class="footer-grid">
         <div>
           <a class="logo" href="/">Casa<span>Batangueño</span></a>
@@ -291,6 +353,34 @@
         </div>
       </div>
       <p class="footer-copy">&copy; ${year} CasaBatangueño. All rights reserved.</p>
-    </div></footer>`;
+    </footer>`;
+  }
+
+  // Custom dot cursor for fine-pointer desktops (with ?rec recording mode support)
+  const cursorEl = document.getElementById('cbCursor');
+  if (cursorEl && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    if (new URLSearchParams(location.search).has('rec')) {
+      document.body.classList.add('cb-rec');
+    }
+    document.body.classList.add('cb-cursor-active');
+    let cx = -100, cy = -100, rafPending = false;
+    const renderCursor = () => {
+      rafPending = false;
+      cursorEl.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+    };
+    document.addEventListener('mousemove', (e) => {
+      cx = e.clientX;
+      cy = e.clientY;
+      cursorEl.classList.add('is-visible');
+      const over = e.target && e.target.closest && e.target.closest('a,button,input,select,textarea,label,[role="button"],.stay-card,.rail-thumb,.search-field,.detail-thumb,.cal-day,.type-opt,.stepper-btn,.see-all-pill');
+      cursorEl.classList.toggle('is-hover', !!over);
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(renderCursor);
+      }
+    }, { passive: true });
+    document.addEventListener('mousedown', () => cursorEl.classList.add('is-down'));
+    document.addEventListener('mouseup', () => cursorEl.classList.remove('is-down'));
+    document.addEventListener('mouseleave', () => cursorEl.classList.remove('is-visible'));
   }
 })();

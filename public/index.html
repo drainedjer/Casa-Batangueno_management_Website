@@ -1,85 +1,254 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CasaBatangueño — Verified Apartment &amp; Dormitory Rentals</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CasaBatangueño — Verified Apartment &amp; Dormitory Rentals in Alangilan</title>
 <meta name="description" content="Find verified apartments, dormitories, studio units, and boarding houses around Alangilan, Batangas City and apply online.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=JetBrains+Mono:wght@700&family=Urbanist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/public.css">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/public.css">
+<link rel="stylesheet" href="/css/landing.css">
 </head>
-<body>
+<body class="cb-public">
+<div class="cb-cursor" id="cbCursor" aria-hidden="true"></div>
 <div id="site-nav"></div>
 
-<section class="hero" id="top"><div class="container">
-  <h1>Find an apartment or dorm that feels like home.</h1>
-  <p>Search verified listings around Alangilan, Batangas City, compare locations on the map, and send your application in minutes.</p>
-  <form class="search" id="homeSearch" autocomplete="off">
-    <div class="field">
-      <label for="q">Location or name</label>
-      <input id="q" name="q" placeholder="Alangilan, Batangas City">
-    </div>
-    <div class="field">
-      <label for="type">Type</label>
-      <select id="type" name="type">
-        <option value="">Any type</option>
-        <option>Apartment</option>
-        <option>Dormitory</option>
-        <option>Boarding House</option>
-        <option>Studio Unit</option>
-        <option>Shared Room</option>
-        <option>Private Room</option>
-      </select>
-    </div>
-    <div class="field"><label for="minPrice">Min ₱</label><input id="minPrice" name="minPrice" type="number" min="0" step="500"></div>
-    <div class="field"><label for="maxPrice">Max ₱</label><input id="maxPrice" name="maxPrice" type="number" min="0" step="500"></div>
-    <div class="field"><label for="occupants">Occupants</label><input id="occupants" name="occupants" type="number" min="1" max="10"></div>
-    <button type="submit" class="btn">Search</button>
-  </form>
-  <div class="checks">
-    <label style="color:#fff;margin:0"><input type="checkbox" id="onlyAvailable" name="onlyAvailable" form="homeSearch"> Only with available rooms</label>
-  </div>
-</div></section>
+<main id="landingMain">
+  <section class="hero-cinema" id="hero">
+    <div class="slide-stack" id="slideStack">
+      <article class="hero-slide is-active" data-slide="0">
+        <div class="slide-photo" style="background-image:url('/images/APT-01.png');background-position:center 62%"></div>
+        <div class="slide-tint"></div>
+        <h1 class="slide-title slide-title--wide">
+          <span class="title-line">
+            <span class="word-mask"><span class="word-rise">WELCOME</span></span>
+            <span class="word-mask"><span class="word-rise">TO</span></span>
+            <span class="word-mask"><span class="word-rise">ALANGILAN</span></span>
+          </span>
+        </h1>
+      </article>
 
-<section class="section">
-  <div class="container">
-    <div class="section-head">
-      <div>
-        <h2>Featured rentals</h2>
-        <p class="sub">A preview of published apartments, dormitories, and rooms in Batangas City.</p>
+      <article class="hero-slide" data-slide="1">
+        <div class="slide-photo" style="background-image:url('/images/APT-02.png');background-position:center 55%"></div>
+        <div class="slide-tint"></div>
+        <h2 class="slide-title slide-title--wide">
+          <span class="title-line">
+            <span class="word-mask"><span class="word-rise">FIND</span></span>
+            <span class="word-mask"><span class="word-rise">PLACE</span></span>
+            <span class="word-mask"><span class="word-rise">TO</span></span>
+            <span class="word-mask"><span class="word-rise">STAY</span></span>
+          </span>
+        </h2>
+      </article>
+
+      <article class="hero-slide" data-slide="2">
+        <div class="slide-photo" style="background-image:url('/images/APT-03.png');background-position:center 40%"></div>
+        <div class="slide-tint"></div>
+        <h2 class="slide-title slide-title--stacked">
+          <span class="title-line">
+            <span class="word-mask"><span class="word-rise">EXPLORE</span></span>
+          </span>
+          <span class="title-line">
+            <span class="word-mask"><span class="word-rise">BATANGAS</span></span>
+          </span>
+        </h2>
+      </article>
+    </div>
+
+    <div class="mist-band" id="mistBand" aria-hidden="true"></div>
+
+    <div class="cloud-top" id="cloudTop" aria-hidden="true">
+      <div class="cloud-top-inner" id="cloudTopImg"></div>
+    </div>
+
+    <div class="cloud-bottom" id="cloudBottom" aria-hidden="true">
+      <div class="cloud-copy cloud-copy--back" id="cloudBackImg"></div>
+      <div class="cloud-copy cloud-copy--front" id="cloudFrontImg"></div>
+    </div>
+
+    <div class="hero-bottom-fade" aria-hidden="true"></div>
+
+    <div class="hero-rail" id="heroRail">
+      <div class="rail-ring" id="ringOuter" aria-hidden="true"></div>
+      <div class="rail-ring" id="ringInner" aria-hidden="true"></div>
+
+      <button type="button" class="rail-thumb" data-thumb="2" aria-label="Show slide 3: Studio Unit in Alangilan Highway">
+        <img src="/images/Room-03.png" alt="Alangilan Studio Unit Interior">
+      </button>
+      <button type="button" class="rail-thumb" data-thumb="1" aria-label="Show slide 2: Student Dormitory in Golden Country Homes">
+        <img src="/images/Room-02.png" alt="Golden Country Homes Dormitory Interior">
+      </button>
+      <button type="button" class="rail-thumb is-active" data-thumb="0" aria-label="Show slide 1: Urban Apartment on Neptune St.">
+        <img src="/images/Room-01.png" alt="Neptune St. Apartment Interior">
+      </button>
+
+      <div class="rail-connector is-visible" id="railConnector" aria-hidden="true"></div>
+
+      <div class="rail-caption is-visible" id="railCaption">
+        <div class="rail-caption-text">
+          <h2 id="railCaptionTitle">Discover Alangilan</h2>
+          <p id="railCaptionDesc">Verified apartments, dormitories, and rooms near BatStateU Alangilan and Golden Country Homes.</p>
+        </div>
+        <div class="rail-caption-bar" id="railCaptionBar" aria-hidden="true"></div>
       </div>
-      <a class="btn" href="/rentals.html">Browse all rentals</a>
     </div>
-    <div class="cards" id="featuredCards"><div class="empty">Loading featured listings…</div></div>
-  </div>
-</section>
 
-<section class="section section-alt">
-  <div class="container">
-    <h2>Why rent with CasaBatangueño</h2>
-    <p class="sub">Clear room availability, local Alangilan listings, and a direct online application workflow.</p>
-    <div class="values-grid">
-      <article class="info-card">
+    <div class="hero-search-wrap" id="heroSearchWrap">
+      <form class="hero-search" id="heroSearchForm" autocomplete="off">
+        <div class="search-field" data-field="location">
+          <svg class="search-field-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11z"/>
+            <circle cx="12" cy="10" r="2.3"/>
+          </svg>
+          <div class="search-field-body">
+            <span class="search-field-title">Alangilan</span>
+            <input class="search-inline-input" id="q" name="q" placeholder="Location or property name" aria-label="Location or property name">
+          </div>
+        </div>
+
+        <button type="button" class="search-field" data-field="type" aria-expanded="false">
+          <svg class="search-field-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+          </svg>
+          <div class="search-field-body">
+            <span class="search-field-title">Property Type</span>
+            <span class="search-field-sub" id="typeSubLabel">Any type</span>
+          </div>
+        </button>
+
+        <button type="button" class="search-field is-active" data-field="movein" aria-expanded="false">
+          <svg class="search-field-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/>
+            <path d="M16 2.5v4M8 2.5v4M3 9.5h18"/>
+          </svg>
+          <div class="search-field-body">
+            <span class="search-field-title">Move-in</span>
+            <span class="search-field-sub" id="moveInSubLabel">Add date</span>
+          </div>
+        </button>
+
+        <button type="button" class="search-field" data-field="occupants" aria-expanded="false">
+          <svg class="search-field-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5"/>
+            <path d="M2.5 19.5c0-3 2.9-5 6.5-5s6.5 2 6.5 5"/>
+            <circle cx="17" cy="9" r="2.5"/>
+            <path d="M17.5 14.5c2.4.4 4 1.9 4 4.5"/>
+          </svg>
+          <div class="search-field-body">
+            <span class="search-field-title">Occupants</span>
+            <span class="search-field-sub" id="occupantsSubLabel">Add guests</span>
+          </div>
+        </button>
+
+        <button type="submit" class="search-send" aria-label="Search rentals">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 2L11 13"/>
+            <path d="M22 2L15 22l-4-9-9-4 20-7z"/>
+          </svg>
+        </button>
+
+        <!-- Property Type Popover -->
+        <div class="search-popover search-popover--type" id="popType" role="dialog" aria-label="Property type filter">
+          <p class="pop-title">Property Type</p>
+          <div class="type-options" id="typeOptions">
+            <button type="button" class="type-opt is-selected" data-type="">Any type</button>
+            <button type="button" class="type-opt" data-type="Apartment">Apartment</button>
+            <button type="button" class="type-opt" data-type="Dormitory">Dormitory</button>
+            <button type="button" class="type-opt" data-type="Boarding House">Boarding House</button>
+            <button type="button" class="type-opt" data-type="Studio Unit">Studio Unit</button>
+            <button type="button" class="type-opt" data-type="Shared Room">Shared Room</button>
+            <button type="button" class="type-opt" data-type="Private Room">Private Room</button>
+          </div>
+          <label class="pop-toggle-row">
+            <span>Only with available rooms</span>
+            <input type="checkbox" id="onlyAvailable">
+          </label>
+        </div>
+
+        <!-- Move-in Calendar & Budget Popover -->
+        <div class="search-popover search-popover--date" id="popDate" role="dialog" aria-label="Move-in date and monthly budget">
+          <div class="cal-head">
+            <button type="button" class="cal-nav" id="calPrev" aria-label="Previous month">‹</button>
+            <span class="cal-month" id="calMonthLabel">December 2026</span>
+            <button type="button" class="cal-nav" id="calNext" aria-label="Next month">›</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="cal-budget">
+            <div>
+              <label for="minPrice">Min ₱/month</label>
+              <input id="minPrice" type="number" min="0" step="500" placeholder="2,000">
+            </div>
+            <div>
+              <label for="maxPrice">Max ₱/month</label>
+              <input id="maxPrice" type="number" min="0" step="500" placeholder="10,000">
+            </div>
+          </div>
+        </div>
+
+        <!-- Occupants Popover -->
+        <div class="search-popover search-popover--guests" id="popGuests" role="dialog" aria-label="Number of occupants">
+          <p class="pop-title">Occupants</p>
+          <div class="stepper-row">
+            <div class="stepper-info">
+              <strong>Residents</strong>
+              <span>1–10 occupants per room</span>
+            </div>
+            <div class="stepper-ctrl">
+              <button type="button" class="stepper-btn" id="occMinus" aria-label="Decrease occupants">−</button>
+              <strong id="occCount">1</strong>
+              <button type="button" class="stepper-btn" id="occPlus" aria-label="Increase occupants">+</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="stays-section" id="stays">
+    <div class="stays-head">
+      <div>
+        <h2>Recommended Places to Stay</h2>
+        <p class="stays-sub" id="staysSub">Verified apartments, dormitories, studio units, and boarding houses in Alangilan, Batangas City.</p>
+      </div>
+      <a class="see-all-pill" href="/rentals.html">See All</a>
+    </div>
+    <div class="stays-grid" id="featuredCards">
+      <div class="empty">Loading verified properties…</div>
+    </div>
+  </section>
+
+  <section class="cb-editorial-band">
+    <div class="cb-editorial-head">
+      <h2>Why rent with CasaBatangueño</h2>
+      <p>Clear room availability, local Alangilan listings near BatStateU, and a direct online application workflow.</p>
+    </div>
+    <div class="cb-editorial-grid">
+      <article class="cb-editorial-item">
         <h3>Verified room availability</h3>
-        <p>Every published property displays live room counts, bed capacity, monthly rates, and house rules before you apply.</p>
+        <p>Every published property displays live room counts, bed capacity, monthly rates in ₱, and house rules before you apply.</p>
       </article>
-      <article class="info-card">
+      <article class="cb-editorial-item">
         <h3>Near BatStateU Alangilan</h3>
-        <p>Compare properties across Golden Country Homes, Jose P. Laurel Highway, and South Alangilan on an interactive map.</p>
+        <p>Compare properties across Golden Country Homes, Jose P. Laurel Highway, Villa Josefa, and Sitio Ibaba on an interactive map.</p>
       </article>
-      <article class="info-card">
+      <article class="cb-editorial-item">
         <h3>Instant reference tracking</h3>
-        <p>Submit your rental application online in minutes and receive an immediate reference number for owner review.</p>
+        <p>Submit your rental application online in minutes with +63 contact validation and receive an immediate APP reference number.</p>
       </article>
     </div>
-  </div>
-</section>
+  </section>
+</main>
 
+<div id="detailOverlay" class="detail-overlay" aria-hidden="true"></div>
 <div id="site-footer"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/common.js"></script>
 <script src="/js/layout.js"></script>
 <script src="/js/site.js"></script>
-</body></html>
+</body>
+</html>
