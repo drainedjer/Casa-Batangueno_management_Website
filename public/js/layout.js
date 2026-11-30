@@ -171,12 +171,18 @@
               <path d="M2.8 12h18.4M12 2.5c2.6 2.8 4 6.1 4 9.5s-1.4 6.7-4 9.5c-2.6-2.8-4-6.1-4-9.5s1.4-6.7 4-9.5z"/>
             </svg>
           </a>
+          <button type="button" class="cb-mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileDrawer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+            <span>Menu</span>
+          </button>
           <div class="nav-auth-slot" id="navAuthSlot">${hasToken ? '' : ''}</div>
         </div>
       </div>
     </header>
     <div class="cb-mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
-      ${NAV_ITEMS.map((item) => `<a href="${item.href}">${esc(item.label)}</a>`).join('')}
+      ${NAV_ITEMS.map((item) => `<a${isActive(item) ? ' class="active" aria-current="page"' : ''} href="${item.href}">${esc(item.label)}</a>`).join('')}
       <a href="/owner.html">Host Portal</a>
       <button type="button" class="cb-drawer-btn" id="drawerAuthBtn">Log in / Sign up</button>
     </div>`;
@@ -184,6 +190,7 @@
     const headerEl = document.getElementById('mainHeader');
     const authSlot = document.getElementById('navAuthSlot');
     const drawer = document.getElementById('mobileDrawer');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
     const drawerAuthBtn = document.getElementById('drawerAuthBtn');
     const brandHomeLink = document.getElementById('brandHomeLink');
 
@@ -210,7 +217,31 @@
 
     const closeDrawer = () => {
       if (drawer) drawer.classList.remove('open');
+      if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'false');
     };
+
+    if (mobileMenuBtn && drawer) {
+      mobileMenuBtn.onclick = (e) => {
+        e.stopPropagation();
+        const isOpen = drawer.classList.toggle('open');
+        mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+      };
+      drawer.addEventListener('click', (e) => {
+        if (e.target.closest('a')) closeDrawer();
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (drawer && drawer.classList.contains('open') && !drawer.contains(e.target) && !e.target.closest('#mobileMenuBtn')) {
+        closeDrawer();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDrawer();
+    });
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 1000) closeDrawer();
+    }, { passive: true });
 
     if (drawerAuthBtn) {
       drawerAuthBtn.onclick = () => {
@@ -222,7 +253,7 @@
     const renderNavAuth = (user) => {
       if (!authSlot) return;
       if (!user) {
-        authSlot.innerHTML = `<button type="button" id="navLoginBtn" class="cb-nav-pill" aria-label="Account or menu">
+        authSlot.innerHTML = `<button type="button" id="navLoginBtn" class="cb-nav-pill" aria-label="Log in or sign up">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h16"/>
           </svg>
@@ -236,11 +267,8 @@
         if (loginBtn) {
           loginBtn.onclick = (e) => {
             e.preventDefault();
-            if (window.innerWidth <= 1000 && drawer) {
-              drawer.classList.toggle('open');
-            } else {
-              openAuthModal('login');
-            }
+            closeDrawer();
+            openAuthModal('login');
           };
         }
         if (drawerAuthBtn) drawerAuthBtn.style.display = 'block';

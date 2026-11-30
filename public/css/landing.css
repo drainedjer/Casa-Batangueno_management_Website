@@ -267,6 +267,32 @@ body.cb-public .nav.is-solid {
   text-decoration: none;
 }
 
+.cb-mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color .2s ease;
+}
+
+.cb-mobile-menu-btn:hover {
+  background: rgba(255, 255, 255, .14);
+}
+
+body.cb-public .nav.is-solid .cb-mobile-menu-btn:hover {
+  background: rgba(20, 33, 27, .06);
+}
+
 .cb-nav-pill {
   display: inline-flex;
   align-items: center;
@@ -389,8 +415,13 @@ body.cb-public .nav-drop-menu a:hover {
 }
 
 .cb-mobile-drawer a:hover,
+.cb-mobile-drawer a.active,
 .cb-mobile-drawer button.cb-drawer-btn:hover {
   background: rgba(207, 234, 217, .7);
+}
+
+.cb-mobile-drawer a.active {
+  font-weight: 700;
 }
 
 /* ---------------- Hero Section ---------------- */
@@ -1807,29 +1838,39 @@ body.cb-public #map {
   top: 94px;
 }
 
-body.cb-public footer {
-  background: #17241e;
-  color: rgba(255, 255, 255, .78);
+body.cb-public #site-footer > footer#contact {
+  background: var(--peach-top);
+  color: var(--ink);
   padding: 44px clamp(20px, 9.5vw, 170px);
   margin-top: 20px;
+  border-top: 1px solid rgba(20, 33, 27, .08);
 }
 
-body.cb-public footer .logo {
+body.cb-public #site-footer > footer#contact .logo {
   font-family: 'Urbanist', sans-serif;
   font-weight: 300;
   font-size: 24px;
-  color: #fff;
+  color: var(--ink);
 }
 
-body.cb-public footer .logo span {
-  color: var(--peach-top);
-  font-weight: 500;
+body.cb-public #site-footer > footer#contact .logo span {
+  color: #1e5f3c;
+  font-weight: 600;
 }
 
-body.cb-public .footer-desc,
-body.cb-public .footer-contact p,
-body.cb-public .footer-contact a {
-  color: rgba(255, 255, 255, .74);
+body.cb-public #site-footer > footer#contact .footer-contact strong {
+  color: var(--ink);
+}
+
+body.cb-public #site-footer > footer#contact .footer-desc,
+body.cb-public #site-footer > footer#contact .footer-contact p,
+body.cb-public #site-footer > footer#contact .footer-contact a {
+  color: var(--ink-muted);
+}
+
+body.cb-public #site-footer > footer#contact .footer-copy {
+  border-top-color: rgba(20, 33, 27, .12);
+  color: var(--ink-muted);
 }
 
 /* ---------------- Responsive Breakpoints ---------------- */
@@ -1839,6 +1880,10 @@ body.cb-public .footer-contact a {
   .cb-nav-divider,
   .cb-nav-loc {
     display: none;
+  }
+
+  .cb-mobile-menu-btn {
+    display: inline-flex;
   }
 
   .stays-grid {
@@ -1865,8 +1910,74 @@ body.cb-public .footer-contact a {
 }
 
 @media (max-width: 640px) {
-  .cb-globe-btn {
+  body.cb-public #mainHeader.nav {
+    height: 58px;
+    padding: 0 14px;
+  }
+
+  body.cb-public.cb-subpage {
+    padding-top: 58px;
+  }
+
+  .cb-mobile-drawer {
+    top: 58px;
+  }
+
+  #mainHeader .cb-nav-inner {
+    gap: 8px;
+  }
+
+  #mainHeader .cb-nav-left {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  #mainHeader .cb-logo {
+    font-size: clamp(18px, 5vw, 21px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cb-globe-btn,
+  body.cb-public .nav-profile-name {
     display: none;
+  }
+
+  #mainHeader .cb-nav-right {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  #mainHeader .cb-mobile-menu-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 12.5px;
+    gap: 5px;
+    border-radius: 8px;
+  }
+
+  #mainHeader .cb-nav-pill {
+    height: 32px;
+    padding: 3px 5px 3px 8px;
+    gap: 6px;
+    border-radius: 8px;
+  }
+
+  #mainHeader .cb-nav-user-circle {
+    width: 20px;
+    height: 20px;
+  }
+
+  #mainHeader .nav-profile-btn {
+    height: 32px;
+    padding: 2px 7px 2px 4px;
+    gap: 5px;
+    border-radius: 8px;
+  }
+
+  #mainHeader .user-avatar {
+    width: 22px;
+    height: 22px;
   }
 
   .slide-title--wide,
