@@ -495,6 +495,7 @@ body.cb-owner-portal .top-left {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 body.cb-owner-portal .top-title-wrap {
@@ -509,22 +510,57 @@ body.cb-owner-portal .top-title-wrap strong {
   font-size: 21px;
   line-height: 1.1;
   color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 body.cb-owner-portal .top-meta {
   font-size: 12px;
   color: var(--ink-muted);
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 body.cb-owner-portal .top .who {
-  gap: 10px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+body.cb-owner-portal .top .who .user-avatar {
+  flex-shrink: 0;
+}
+
+body.cb-owner-portal .top .who .badge.b-info {
+  background: var(--sage-pill);
+  color: var(--accent-sage);
+  text-transform: capitalize;
+  font-size: 11.5px;
+  padding: 3px 9px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 body.cb-owner-portal .top .who-name {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ink);
+  white-space: nowrap;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.cb-owner-portal .top .who #logout {
+  border-radius: 999px;
+  padding: 6px 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Main Workspace */
@@ -1008,7 +1044,39 @@ body.cb-owner-portal .modal-bg .modal .x:hover {
   }
 
   body.cb-owner-portal .top {
-    padding: 10px 16px;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  body.cb-owner-portal .top-left {
+    gap: 8px;
+  }
+
+  body.cb-owner-portal .top-title-wrap strong {
+    font-size: 18px;
+  }
+
+  body.cb-owner-portal .top-meta {
+    font-size: 11px;
+  }
+
+  body.cb-owner-portal .top .who {
+    gap: 6px;
+  }
+
+  body.cb-owner-portal .top .who .user-avatar {
+    width: 26px;
+    height: 26px;
+  }
+
+  body.cb-owner-portal .top .who .badge.b-info {
+    font-size: 10.5px;
+    padding: 2px 7px;
+  }
+
+  body.cb-owner-portal .top .who #logout {
+    padding: 5px 10px;
+    font-size: 12px;
   }
 
   body.cb-owner-portal .top .who-name {
@@ -1021,6 +1089,12 @@ body.cb-owner-portal .modal-bg .modal .x:hover {
 
   body.cb-owner-portal .charts {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 440px) {
+  body.cb-owner-portal .top .who .badge {
+    display: none;
   }
 }
 
