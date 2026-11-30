@@ -110,7 +110,7 @@ async function startShell() {
     <button data-go="__site">Public site</button></aside>
     <div class="main"><div class="top no-print"><button class="btn ghost sm menu-btn" id="menu">☰</button>
       <strong id="title"></strong><div class="who">${avatarHtml(user)}<span class="badge b-info">${esc(user.role)}</span><span>${esc(user.fullName)}</span>
-      ${user.role !== 'staff' ? '<button class="btn ghost sm" id="reset">Reset demo data</button>' : ''}<button class="btn ghost sm" id="logout">Log out</button></div></div>
+      <button class="btn ghost sm" id="logout">Log out</button></div></div>
     <div id="view"></div></div></div>`;
   $('#side').onclick = (e) => {
     const b = e.target.closest('[data-go]'); if (!b) return;
@@ -119,12 +119,6 @@ async function startShell() {
   };
   $('#menu').onclick = () => $('#side').classList.toggle('open');
   $('#logout').onclick = () => { localStorage.removeItem(TOKEN_KEY); user = null; showLogin('You have been logged out.'); };
-  const rs = $('#reset');
-  if (rs) rs.onclick = async () => {
-    if (!confirm('Restore the original demo data? Your changes will be lost.')) return;
-    try { await api('/demo/reset', { method: 'POST' }); await loadAll(); go(section); toast('Demo data restored.'); }
-    catch (err) { showErr(err); }
-  };
   go(section);
 }
 
@@ -269,7 +263,8 @@ const CFG = {
     key: 'applications', title: 'Rental applications', single: 'Application',
     filters: [{ key: 'status', label: 'All statuses', options: () => ['Pending', 'Approved', 'Reserved', 'Rejected', 'Completed', 'Cancelled'].map((s) => [s, s]) }],
     cols: [['Reference', (r) => `<b>${esc(r.referenceNumber)}</b>`], ['Applicant', (r) => `${esc(r.fullName)}<br><span class="muted">${esc(r.email)}</span>`], ['Property', (r) => esc(propName(r.propertyId))],
-      ['Room', (r) => (r.assignedRoomId ? esc(roomLabel(r.assignedRoomId)) : '—')], ['Move-in', (r) => esc(r.expectedMoveInDate)], ['Guests', (r) => r.occupants], ['Status', (r) => badge(r.status)]],
+      ['Room', (r) => (r.assignedRoomId ? esc(roomLabel(r.assignedRoomId)) : '—')], ['Move-in', (r) => esc(r.expectedMoveInDate)], ['Guests', (r) => r.occupants],
+      ['Email', (r) => r.emailConfirmed ? '<span class="badge b-ok">Confirmed</span>' : '<span class="badge b-warn">Pending</span>'], ['Status', (r) => badge(r.status)]],
     actions: [
       { key: 'review', label: 'Review', show: (r) => !['Completed'].includes(r.status), run: async (r) => reviewApplication(r) },
       { key: 'conv', label: 'Convert to tenant', cls: '', show: (r) => ['Approved', 'Reserved'].includes(r.status) && r.assignedRoomId,
@@ -311,7 +306,7 @@ const CFG = {
 function reviewApplication(a) {
   const rooms = D.rooms.filter((r) => r.propertyId === a.propertyId && (r.availableBeds > 0 || r.id === a.assignedRoomId) && r.status !== 'Maintenance');
   const m = openModal(`<div class="modal-head"><h2>${esc(a.referenceNumber)}</h2><button class="x" data-close>×</button></div>
-    <p><b>${esc(a.fullName)}</b> · ${esc(a.email)} · ${esc(a.contactNumber)}<br><span class="muted">${esc(propName(a.propertyId))} · wants ${esc(a.preferredRoomType)} · move-in ${esc(a.expectedMoveInDate)} · ${a.occupants} occupant(s)</span></p>
+    <p><b>${esc(a.fullName)}</b> · ${esc(a.email)} ${a.emailConfirmed ? '<span class="badge b-ok">Email Confirmed</span>' : '<span class="badge b-warn">Email Unconfirmed</span>'} · ${esc(a.contactNumber)}<br><span class="muted">${esc(propName(a.propertyId))} · wants ${esc(a.preferredRoomType)} · move-in ${esc(a.expectedMoveInDate)} · ${a.occupants} occupant(s)</span></p>
     <p>${esc(a.message) || '<i class="muted">No message.</i>'}</p>
     <form id="rev"><div class="grid2"><div class="field"><label>Status</label><select name="status">${['Pending', 'Approved', 'Reserved', 'Rejected', 'Cancelled'].map((s) => `<option ${s === a.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     <div class="field"><label>Assign room</label><select name="assignedRoomId"><option value="">— none —</option>${rooms.map((r) => `<option value="${r.id}" ${r.id === a.assignedRoomId ? 'selected' : ''}>${esc(r.roomNumber)} · ${esc(r.roomType)} · ${r.availableBeds} free · ${money(r.monthlyPrice)}</option>`).join('')}</select></div>
