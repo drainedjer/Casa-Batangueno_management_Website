@@ -1821,6 +1821,117 @@ body.cb-public .hero.hero-sm p {
   color: var(--ink-muted);
 }
 
+body.cb-public .page-head .container,
+body.cb-public .hero.hero-sm .container,
+body.cb-public .section .container {
+  max-width: none;
+  padding: 0;
+}
+
+body.cb-public .section {
+  padding: 44px clamp(20px, 9.5vw, 170px);
+}
+
+body.cb-public .section h2 {
+  font-family: 'Gilda Display', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(26px, 2.5vw, 34px);
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+body.cb-public .section .sub {
+  color: var(--ink-muted);
+  margin: 0 0 24px;
+}
+
+body.cb-public .section-alt {
+  background: rgba(255, 255, 255, .64);
+  border-top: 1px solid rgba(20, 33, 27, .08);
+  border-bottom: 1px solid rgba(20, 33, 27, .08);
+}
+
+body.cb-public .info-card {
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(20, 33, 27, .08);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 14px 36px rgba(20, 46, 33, .08);
+}
+
+body.cb-public .info-card h3 {
+  font-family: 'Gilda Display', Georgia, serif;
+  font-weight: 400;
+  font-size: 21px;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+body.cb-public .info-card p {
+  color: var(--ink-muted);
+}
+
+body.cb-public .faq-group h3 {
+  font-family: 'Urbanist', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1e5f3c;
+  margin: 0 0 12px;
+}
+
+body.cb-public details.faq-item {
+  background: rgba(255, 255, 255, .96);
+  border: 1px solid rgba(20, 33, 27, .1);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(20, 46, 33, .05);
+}
+
+body.cb-public details.faq-item summary {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+body.cb-public details.faq-item summary::after {
+  color: #1e5f3c;
+}
+
+body.cb-public details.faq-item[open] summary {
+  background: var(--peach-mid);
+  border-bottom-color: rgba(20, 33, 27, .08);
+}
+
+body.cb-public details.faq-item .faq-ans {
+  color: var(--ink-muted);
+}
+
+body.cb-public details.faq-item .faq-ans a {
+  color: #1e5f3c;
+  font-weight: 600;
+}
+
+body.cb-public .note-box {
+  background: var(--peach-top);
+  border: 1px solid rgba(30, 95, 60, .18);
+  border-radius: 16px;
+}
+
+body.cb-public .note-box p {
+  color: var(--ink);
+}
+
+body.cb-public .note-box .btn {
+  background: #1e5f3c;
+  border-color: #1e5f3c;
+  color: #fff;
+  border-radius: 999px;
+  padding: 8px 18px;
+}
+
+body.cb-public .note-box .btn:hover {
+  background: #16482d;
+  border-color: #16482d;
+}
+
 body.cb-public .rentals-shell {
   padding: 32px clamp(20px, 9.5vw, 170px) 64px;
 }
@@ -1892,6 +2003,159 @@ body.cb-public .timeline .t-step .t-subhead {
   padding: 4px 10px;
   border-radius: 6px;
   align-self: flex-start;
+}
+
+/* ---------------- Public Auth Modal Theme Blend ---------------- */
+body.cb-public .modal-bg .modal {
+  background: linear-gradient(180deg, #f1faf4 0%, #e4f5ea 100%);
+  border: 1px solid rgba(20, 33, 27, .1);
+  border-radius: 22px;
+  padding: 26px 28px;
+  box-shadow: 0 26px 70px rgba(20, 46, 33, .24);
+  font-family: 'Urbanist', system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+}
+
+body.cb-public .modal-bg .modal .modal-head {
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(20, 33, 27, .1);
+}
+
+body.cb-public .modal-bg .modal .modal-head .logo {
+  font-family: 'Urbanist', sans-serif;
+  font-weight: 300;
+  font-size: 22px;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+body.cb-public .modal-bg .modal .modal-head .logo span {
+  color: #1e5f3c;
+  font-weight: 600;
+}
+
+body.cb-public .modal-bg .modal .modal-head .x {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-muted);
+  font-size: 22px;
+  transition: background-color .2s ease, color .2s ease;
+}
+
+body.cb-public .modal-bg .modal .modal-head .x:hover {
+  background: var(--peach-top);
+  color: var(--ink);
+}
+
+body.cb-public .modal-bg .modal h2 {
+  font-family: 'Gilda Display', Georgia, serif;
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.2;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+body.cb-public .modal-bg .modal .muted {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+body.cb-public .modal-bg .modal .auth-tabs {
+  background: var(--peach-top);
+  border-radius: 12px;
+  padding: 4px;
+}
+
+body.cb-public .modal-bg .modal .auth-tabs button {
+  color: var(--ink-muted);
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+body.cb-public .modal-bg .modal .auth-tabs button.on {
+  background: #f7fcf9;
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(20, 46, 33, .1);
+}
+
+body.cb-public .modal-bg .modal .gsi-material-button {
+  background: rgba(255, 255, 255, .86);
+  border-color: rgba(20, 33, 27, .16);
+  color: var(--ink);
+  border-radius: 11px;
+  font-family: inherit;
+}
+
+body.cb-public .modal-bg .modal .gsi-material-button:hover:not(:disabled) {
+  background: #fff;
+  border-color: rgba(20, 33, 27, .28);
+}
+
+body.cb-public .modal-bg .modal .auth-divider {
+  color: var(--ink-light);
+}
+
+body.cb-public .modal-bg .modal .auth-divider::before,
+body.cb-public .modal-bg .modal .auth-divider::after {
+  background: rgba(20, 33, 27, .12);
+}
+
+body.cb-public .modal-bg .modal label {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+body.cb-public .modal-bg .modal input,
+body.cb-public .modal-bg .modal select,
+body.cb-public .modal-bg .modal textarea {
+  background: rgba(255, 255, 255, .92);
+  border-color: rgba(20, 33, 27, .14);
+  color: var(--ink);
+  border-radius: 11px;
+}
+
+body.cb-public .modal-bg .modal input:focus,
+body.cb-public .modal-bg .modal select:focus,
+body.cb-public .modal-bg .modal textarea:focus {
+  outline: 2px solid rgba(30, 95, 60, .24);
+  border-color: #1e5f3c;
+}
+
+body.cb-public .modal-bg .modal .phone-wrap {
+  background: rgba(255, 255, 255, .92);
+  border-color: rgba(20, 33, 27, .14);
+  border-radius: 11px;
+}
+
+body.cb-public .modal-bg .modal .phone-wrap:focus-within {
+  outline: 2px solid rgba(30, 95, 60, .24);
+  border-color: #1e5f3c;
+}
+
+body.cb-public .modal-bg .modal .phone-prefix {
+  background: var(--peach-top);
+  color: var(--ink);
+  border-right-color: rgba(20, 33, 27, .12);
+}
+
+body.cb-public .modal-bg .modal .btn {
+  background: #1e5f3c;
+  border-color: #1e5f3c;
+  color: #fff;
+  border-radius: 11px;
+  padding: 11px 18px;
+  font-weight: 600;
+}
+
+body.cb-public .modal-bg .modal .btn:hover {
+  background: #16482d;
+  border-color: #16482d;
 }
 
 /* ---------------- Responsive Breakpoints ---------------- */
@@ -2077,4 +2341,3 @@ body.cb-public .timeline .t-step .t-subhead {
     grid-template-columns: 1fr;
   }
 }
-
