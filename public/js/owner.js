@@ -30,36 +30,7 @@ function showLogin(msg = '') {
     <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="username"></div>
     <div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div>
     <button class="btn" style="width:100%;justify-content:center">Log in</button>
-    <details class="demo-box">
-      <summary>Demo accounts</summary>
-      <div class="demo-btns">
-        <button type="button" data-fill="owner@casa-bat.com|Owner123!"><strong>Owner</strong><span>owner@casa-bat.com</span></button>
-        <button type="button" data-fill="admin@casa-bat.com|Admin123!"><strong>Admin</strong><span>admin@casa-bat.com</span></button>
-        <button type="button" data-fill="staff@casa-bat.com|Staff123!"><strong>Staff</strong><span>staff@casa-bat.com</span></button>
-        <button type="button" data-fill="customer@gmail.com|Papi123!"><strong>Customer</strong><span>customer@gmail.com</span></button>
-      </div>
-    </details>
-    <div class="role-summary">
-      <h3>Role access</h3>
-      <table class="role-table">
-        <thead><tr><th>Permission</th><th>Staff</th><th>Owner</th><th>Admin</th><th>Cust.</th></tr></thead>
-        <tbody>
-          <tr><td>Browse rentals &amp; apply</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
-          <tr><td>View/cancel own applications</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
-          <tr><td>View own payments &amp; receipts</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
-          <tr><td>View dashboard, reports &amp; data</td><td>✓</td><td>✓</td><td>✓</td><td>✗</td></tr>
-          <tr><td>Add/edit rooms, tenants, billing, apps</td><td>✓</td><td>✓</td><td>✓</td><td>✗</td></tr>
-          <tr><td>Manage properties &amp; buildings</td><td>✗</td><td>✓</td><td>✓</td><td>✗</td></tr>
-          <tr><td>Delete rooms, tenants, expenses</td><td>✗</td><td>✓</td><td>✓</td><td>✗</td></tr>
-          <tr><td>Reset demo data</td><td>✗</td><td>✓</td><td>✓</td><td>✗</td></tr>
-          <tr><td>Manage system users</td><td>✗</td><td>✗</td><td>✓</td><td>✗</td></tr>
-        </tbody>
-      </table>
-    </div>
     <p style="text-align:center;margin:14px 0 0"><a href="/">← Back to public site</a> · <a href="/login.html?tab=register">Create customer account</a></p></form></div>`;
-  $$('[data-fill]').forEach((b) => (b.onclick = () => {
-    const [e, p] = b.dataset.fill.split('|'); $('[name=email]').value = e; $('[name=password]').value = p;
-  }));
   bindGoogleLogin(app, async (r) => {
     if (r.user.role === 'customer') {
       localStorage.removeItem(TOKEN_KEY);
@@ -89,12 +60,39 @@ function showLogin(msg = '') {
 }
 
 // ---------- shell ----------
-const NAV = [
-  ['dashboard', 'Dashboard'], ['properties', 'Properties'], ['buildings', 'Buildings'],
-  ['rooms', 'Rooms'], ['tenants', 'Tenants'], ['applications', 'Applications'], ['payments', 'Payments'],
-  ['expenses', 'Expenses'], ['reports', 'Reports'], ['users', 'Users', 'admin'],
+const NAV_GROUPS = [
+  { label: 'Overview', items: [['dashboard', 'Dashboard']] },
+  {
+    label: 'Portfolio & Operations',
+    items: [
+      ['properties', 'Properties'], ['buildings', 'Buildings'], ['rooms', 'Rooms'],
+      ['tenants', 'Tenants'], ['applications', 'Applications'],
+    ],
+  },
+  {
+    label: 'Finance & Admin',
+    items: [
+      ['payments', 'Payments'], ['expenses', 'Expenses'], ['reports', 'Reports'],
+      ['users', 'Users', 'admin'],
+    ],
+  },
 ];
+const NAV = NAV_GROUPS.flatMap((g) => g.items);
 const navAllowed = (n) => !n[2] || user.role === n[2];
+
+const NAV_ICONS = {
+  dashboard: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  properties: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>',
+  buildings: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M15 9h3a2 2 0 0 1 2 2v10"/><path d="M8 7h3M8 11h3M8 15h3M2 21h20"/></svg>',
+  rooms: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v11M21 18v-5a3 3 0 0 0-3-3H3"/><path d="M7 10V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3"/></svg>',
+  tenants: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c0-3 2.9-5 6.5-5s6.5 2 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.4.4 4 1.9 4 4.5"/></svg>',
+  applications: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>',
+  payments: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M7 15h4"/></svg>',
+  expenses: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5S9.2 10 12 10s5 1.6 5 3.5S14.8 17 12 17s-5-1.6-5-3.5"/></svg>',
+  reports: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M9 19v-7M14 19v-11M19 19v-4"/></svg>',
+  users: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z"/></svg>',
+  site: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.8 12h18.4M12 2.5c2.6 2.8 4 6.1 4 9.5s-1.4 6.7-4 9.5c-2.6-2.8-4-6.1-4-9.5s1.4-6.7 4-9.5z"/></svg>',
+};
 
 async function loadAll() {
   const keys = ['properties', 'buildings', 'rooms', 'tenants', 'applications', 'payments', 'expenses'];
@@ -103,39 +101,167 @@ async function loadAll() {
   if (user.role === 'admin') D.users = await api('/users');
 }
 
+function updateShellMeta() {
+  const pendingCount = (D.applications || []).filter((a) => a.status === 'Pending').length;
+  const appBadge = $('#pendingAppBadge');
+  if (appBadge) {
+    appBadge.textContent = String(pendingCount);
+    appBadge.hidden = pendingCount === 0;
+  }
+  const meta = $('#topMeta');
+  if (meta) {
+    const props = (D.properties || []).length;
+    const rooms = (D.rooms || []).length;
+    meta.textContent = `${props} propert${props === 1 ? 'y' : 'ies'} · ${rooms} room${rooms === 1 ? '' : 's'}`;
+  }
+}
+
+let gliderResizeBound = false;
+
+function positionSideGlider(animate = true) {
+  const side = $('#side');
+  const glider = $('#sideGlider');
+  const activeBtn = side ? $('button.on', side) : null;
+  if (!side || !glider || !activeBtn) return;
+  if (!animate) glider.style.transition = 'none';
+  glider.style.transform = `translate3d(2px, ${activeBtn.offsetTop}px, 0)`;
+  glider.style.height = `${activeBtn.offsetHeight}px`;
+  glider.style.opacity = '1';
+  if (!animate) {
+    void glider.offsetHeight;
+    glider.style.transition = '';
+  }
+}
+
 async function startShell() {
   await loadAll();
-  app.innerHTML = `<div class="shell"><aside class="side" id="side"><a class="logo" href="/">Casa<span>Batangueño</span></a>
-   ${NAV.filter(navAllowed).map((n) => `<button data-go="${n[0]}">${n[1]}</button>`).join('')}
-    <button data-go="__site">Public site</button></aside>
-    <div class="main"><div class="top no-print"><button class="btn ghost sm menu-btn" id="menu">☰</button>
-      <strong id="title"></strong><div class="who">${avatarHtml(user)}<span class="badge b-info">${esc(user.role)}</span><span>${esc(user.fullName)}</span>
-      <button class="btn ghost sm" id="logout">Log out</button></div></div>
-    <div id="view"></div></div></div>`;
+  let navIdx = 0;
+  const sideHtml = NAV_GROUPS.map((grp) => {
+    const items = grp.items.filter(navAllowed);
+    if (!items.length) return '';
+    return `<div class="side-group-label">${esc(grp.label)}</div>` + items.map((n) => `
+      <button type="button" data-go="${n[0]}" style="--nav-i:${navIdx++}">
+        <span class="side-btn-left">${NAV_ICONS[n[0]] || ''}<span>${esc(n[1])}</span></span>
+        ${n[0] === 'applications' ? '<span class="side-badge" id="pendingAppBadge" hidden>0</span>' : ''}
+      </button>`).join('');
+  }).join('');
+
+  app.innerHTML = `<div class="shell">
+    <aside class="side has-glider" id="side">
+      <span class="side-glider" id="sideGlider" aria-hidden="true"></span>
+      <div class="side-brand">
+        <a class="logo" href="/">Casa<span>Batangueño</span></a>
+        <span class="side-sub">Management Portal</span>
+      </div>
+      ${sideHtml}
+      <div class="side-spacer"></div>
+      <div class="side-footer">
+        <button type="button" data-go="__site" style="--nav-i:${navIdx}">
+          <span class="side-btn-left">${NAV_ICONS.site}<span>Public site</span></span>
+        </button>
+      </div>
+    </aside>
+    <div class="main">
+      <div class="top no-print">
+        <div class="top-left">
+          <button class="btn ghost sm menu-btn" id="menu" aria-label="Toggle navigation menu">☰</button>
+          <div class="top-title-wrap">
+            <strong id="title"></strong>
+            <span class="top-meta" id="topMeta"></span>
+          </div>
+        </div>
+        <div class="who">
+          ${avatarHtml(user)}
+          <span class="badge b-info">${esc(user.role)}</span>
+          <span class="who-name">${esc(user.fullName)}</span>
+          <button class="btn ghost sm" id="logout">Log out</button>
+        </div>
+      </div>
+      <div id="view"></div>
+    </div>
+  </div>
+  <div class="side-backdrop" id="sideBackdrop"></div>`;
+
+  const closeSide = () => {
+    $('#side').classList.remove('open');
+    const bd = $('#sideBackdrop');
+    if (bd) bd.classList.remove('open');
+  };
+
   $('#side').onclick = (e) => {
     const b = e.target.closest('[data-go]'); if (!b) return;
     if (b.dataset.go === '__site') location.href = '/'; else go(b.dataset.go);
-    $('#side').classList.remove('open');
+    closeSide();
   };
-  $('#menu').onclick = () => $('#side').classList.toggle('open');
+  $('#side').addEventListener('mousemove', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const rect = b.getBoundingClientRect();
+    b.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+    b.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+  }, { passive: true });
+  $('#menu').onclick = () => {
+    const open = $('#side').classList.toggle('open');
+    const bd = $('#sideBackdrop');
+    if (bd) bd.classList.toggle('open', open);
+  };
+  $('#sideBackdrop').onclick = closeSide;
   $('#logout').onclick = () => { localStorage.removeItem(TOKEN_KEY); user = null; showLogin('You have been logged out.'); };
-  go(section);
+  if (!gliderResizeBound) {
+    gliderResizeBound = true;
+    window.addEventListener('resize', () => positionSideGlider(false), { passive: true });
+  }
+  updateShellMeta();
+  go(section, false);
+  requestAnimationFrame(() => positionSideGlider(false));
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => positionSideGlider(false));
+  }
 }
 
-function go(name) {
+function go(name, animateGlider = true) {
   section = name;
   charts.forEach((c) => c.destroy()); charts = [];
   $$('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === name));
+  positionSideGlider(animateGlider);
   $('#title').textContent = (NAV.find((n) => n[0] === name) || [])[1] || '';
   const view = $('#view');
   if (name === 'dashboard') return renderDashboard(view);
   if (name === 'reports') return renderReports(view);
   renderTable(view, CFG[name]);
 }
-async function refresh() { await loadAll(); go(section); }
+async function refresh() { await loadAll(); updateShellMeta(); go(section); }
 
 // ---------- generic table + form ----------
 const tableState = {};
+function moduleSummaryHtml(key) {
+  if (key === 'properties') {
+    const props = D.properties || [];
+    const pub = props.filter((p) => p.isPublished).length;
+    const roomsFree = props.reduce((t, p) => t + (p.availableRoomsCount || 0), 0);
+    const roomsTotal = props.reduce((t, p) => t + (p.totalRoomsCount || 0), 0);
+    return `<div class="module-summary">
+      <div class="module-stat"><small>Total Properties</small><b>${props.length}</b></div>
+      <div class="module-stat"><small>Published</small><b>${pub}</b></div>
+      <div class="module-stat"><small>Hidden</small><b>${props.length - pub}</b></div>
+      <div class="module-stat"><small>Rooms Available</small><b>${roomsFree} / ${roomsTotal}</b></div>
+    </div>`;
+  }
+  if (key === 'buildings') {
+    const blds = D.buildings || [];
+    const floors = blds.reduce((t, b) => t + Number(b.floors || 0), 0);
+    const rooms = (D.rooms || []).length;
+    const bedsFree = (D.rooms || []).reduce((t, r) => t + Number(r.availableBeds || 0), 0);
+    return `<div class="module-summary">
+      <div class="module-stat"><small>Total Buildings</small><b>${blds.length}</b></div>
+      <div class="module-stat"><small>Total Floors</small><b>${floors}</b></div>
+      <div class="module-stat"><small>Total Rooms</small><b>${rooms}</b></div>
+      <div class="module-stat"><small>Free Beds</small><b>${bedsFree}</b></div>
+    </div>`;
+  }
+  return '';
+}
+
 function renderTable(view, cfg) {
   const st = (tableState[cfg.key] ||= { q: '', f: {} });
   const rows = D[cfg.key].filter((r) => {
@@ -150,6 +276,7 @@ function renderTable(view, cfg) {
     ${readOnly ? '<span class="badge">View only</span>' : ''}
     <input type="search" id="q" placeholder="Search…" value="${esc(st.q)}">${filters}
     ${allowAdd ? `<button class="btn" id="add">+ Add ${cfg.single}</button>` : ''}</div></div>
+    ${moduleSummaryHtml(cfg.key)}
     <div class="panel scroll"><table class="dt"><thead><tr>${cfg.cols.map((c) => `<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody>
     ${rows.map((r) => `<tr>${cfg.cols.map((c) => `<td>${c[1](r)}</td>`).join('')}<td>${(cfg.actions || []).filter((a) => !a.show || a.show(r))
       .map((a) => `<button class="btn sm ${a.cls || 'ghost'}" data-act="${a.key}" data-id="${r.id}">${a.label}</button>`).join('')}</td></tr>`).join('')
@@ -351,26 +478,229 @@ const rangeQuery = () => `range=${rangeState.range}&start=${rangeState.start}&en
 
 // ---------- dashboard ----------
 async function renderDashboard(view) {
-  view.innerHTML = `<div class="head"><h2>Overview</h2>${rangeBar()}</div><div id="dash"><div class="empty">Loading…</div></div>`;
+  view.innerHTML = `<div class="dash-hero-head">
+      <div class="dash-greeting">
+        <h1>Welcome, ${esc(user.fullName)}</h1>
+        <p>Live rental portfolio, room occupancy, and billing cashflow across Alangilan, Batangas City.</p>
+      </div>
+      ${rangeBar()}
+    </div>
+    <div id="dash"><div class="empty">Loading…</div></div>`;
   bindRange(() => renderDashboard(view));
   let data;
   try { data = await api('/dashboard/summary?' + rangeQuery()); } catch (e) { return ($('#dash').innerHTML = `<div class="empty">${esc(e.message)}</div>`); }
   const k = data.kpis, c = data.charts;
-  const cards = [['Properties', k.totalProperties], ['Buildings', k.totalBuildings], ['Total rooms', k.totalRooms], ['Available rooms', k.availableRooms, 'good'], ['Occupied rooms', k.occupiedRooms],
-    ['Reserved rooms', k.reservedRooms], ['Active tenants', k.totalTenants], ['Expected monthly income', money(k.monthlyExpectedIncome)], ['Collected', money(k.totalCollected), 'good'],
-    ['Pending balances', money(k.pendingPayments), 'warn'], ['Overdue', money(k.overduePayments), 'bad'], ['Expenses', money(k.monthlyExpenses), 'warn'], ['Net income', money(k.netIncome), k.netIncome >= 0 ? 'good' : 'bad']];
-  $('#dash').innerHTML = `<div class="kpis">${cards.map(([l, v, cl]) => `<div class="kpi ${cl || ''}"><small>${l}</small><b>${v}</b></div>`).join('')}</div>
-    <div class="charts">${['Monthly rental income', 'Monthly expenses', 'Income vs. expenses', 'Room occupancy', 'Payment status', 'Property performance']
+  const pendingApps = (D.applications || []).filter((a) => a.status === 'Pending');
+  const recentPayments = [...(D.payments || [])].sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 5);
+  const recentApps = [...(D.applications || [])]
+    .sort((a, b) => (a.status === 'Pending' ? -1 : 1) - (b.status === 'Pending' ? -1 : 1) || Number(b.id) - Number(a.id))
+    .slice(0, 5);
+
+  const cards = [
+    ['Properties', k.totalProperties],
+    ['Buildings', k.totalBuildings],
+    ['Total rooms', k.totalRooms],
+    ['Available rooms', k.availableRooms, 'good'],
+    ['Occupied rooms', k.occupiedRooms],
+    ['Reserved rooms', k.reservedRooms],
+    ['Active tenants', k.totalTenants],
+    ['Expected monthly income', money(k.monthlyExpectedIncome)],
+    ['Collected', money(k.totalCollected), 'good'],
+    ['Pending balances', money(k.pendingPayments), 'warn'],
+    ['Overdue', money(k.overduePayments), 'bad'],
+    ['Expenses', money(k.monthlyExpenses), 'warn'],
+    ['Net income', money(k.netIncome), k.netIncome >= 0 ? 'good' : 'bad'],
+  ];
+
+  const propRowsHtml = (D.properties || []).map((p) => `
+    <div class="prop-snap-row" data-jump="properties" style="cursor:pointer">
+      <div class="prop-snap-main">
+        <div class="prop-snap-name">${esc(p.name)}</div>
+        <div class="prop-snap-meta">${esc(p.propertyType)} · ${p.availableRoomsCount}/${p.totalRoomsCount} rooms free</div>
+      </div>
+      <div class="prop-snap-right">
+        <span class="prop-price">${money(p.monthlyPrice)}<small style="font-weight:500;color:var(--ink-muted)">/mo</small></span>
+        ${badge(p.isPublished ? 'Active' : 'Cancelled').replace('Active', 'Published').replace('Cancelled', 'Hidden')}
+      </div>
+    </div>`).join('') || '<div class="empty">No properties yet.</div>';
+
+  const payRowsHtml = recentPayments.map((p) => `
+    <tr>
+      <td class="mono">${esc(p.receiptNumber)}</td>
+      <td><strong>${esc(tenantName(p.tenantId))}</strong><br><span class="muted" style="font-size:12px">${esc(propName(p.propertyId))} · ${esc(p.billingMonth)}</span></td>
+      <td class="mono">${money(p.amountPaid)} <span class="muted" style="font-size:11.5px">/ ${money(p.amountDue)}</span></td>
+      <td>${badge(p.status)}</td>
+      <td><button type="button" class="btn sm ghost" data-dash-rcpt="${p.id}">Receipt</button></td>
+    </tr>`).join('') || '<tr><td colspan="5" class="empty">No payments recorded yet.</td></tr>';
+
+  const appRowsHtml = recentApps.map((a) => `
+    <div class="app-mini-row">
+      <div class="app-mini-info">
+        <strong>${esc(a.fullName)} · <span class="mono" style="font-size:12px">${esc(a.referenceNumber)}</span></strong>
+        <span>${esc(propName(a.propertyId))} · ${esc(a.preferredRoomType)} · ${esc(a.expectedMoveInDate)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        ${badge(a.status)}
+        ${a.status !== 'Completed' ? `<button type="button" class="btn sm ghost" data-dash-review="${a.id}">Review</button>` : ''}
+      </div>
+    </div>`).join('') || '<div class="empty">No applications yet.</div>';
+
+  $('#dash').innerHTML = `
+    <div class="quick-actions no-print">
+      <button type="button" class="qa-pill is-primary" data-qa="pay">+ Record Payment</button>
+      <button type="button" class="qa-pill" data-qa="tenant">+ Add Tenant</button>
+      <button type="button" class="qa-pill" data-qa="room">+ Add Room</button>
+      <button type="button" class="qa-pill" data-qa="expense">+ Log Expense</button>
+      ${canManageProperty() ? '<button type="button" class="qa-pill" data-qa="property">+ Add Property</button>' : ''}
+      <button type="button" class="qa-pill" data-jump="applications">Review Applications ${pendingApps.length ? `<span class="qa-count">${pendingApps.length}</span>` : ''}</button>
+      <button type="button" class="qa-pill" data-jump="reports">Financial Reports</button>
+    </div>
+
+    <div class="hero-cards">
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <span class="hero-card-label">Net Income &amp; Cashflow</span>
+          <button type="button" class="hero-card-link" data-jump="payments">View payments →</button>
+        </div>
+        <div class="hero-balance-val">${money(k.netIncome)}</div>
+        <p class="hero-balance-sub">Expected monthly rent: <strong>${money(k.monthlyExpectedIncome)}</strong> across ${k.totalTenants} active tenant(s)</p>
+        <div class="hero-deltas">
+          <span class="delta-chip ok">+ ${money(k.totalCollected)} Collected</span>
+          <span class="delta-chip warn">${money(k.pendingPayments)} Pending</span>
+          <span class="delta-chip bad">− ${money(k.monthlyExpenses)} Expenses</span>
+          ${k.overduePayments > 0 ? `<span class="delta-chip bad">${money(k.overduePayments)} Overdue</span>` : ''}
+        </div>
+        <div class="hero-chart-box"><canvas id="cHero"></canvas></div>
+      </div>
+
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <span class="hero-card-label">Properties &amp; Occupancy</span>
+          <button type="button" class="hero-card-link" data-jump="properties">View all →</button>
+        </div>
+        <div class="prop-snap-list">${propRowsHtml}</div>
+      </div>
+    </div>
+
+    <div class="kpis">${cards.map(([l, v, cl]) => `<div class="kpi ${cl || ''}"><small>${l}</small><b>${v}</b></div>`).join('')}</div>
+
+    <div class="recent-grid">
+      <div class="panel scroll">
+        <div class="panel-head-row">
+          <h3>Recent Payments</h3>
+          <button type="button" class="hero-card-link" data-jump="payments">All payments →</button>
+        </div>
+        <table class="dt">
+          <thead><tr><th>Receipt</th><th>Tenant / Property</th><th>Paid / Due</th><th>Status</th><th></th></tr></thead>
+          <tbody>${payRowsHtml}</tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head-row">
+          <h3>Recent Applications</h3>
+          <button type="button" class="hero-card-link" data-jump="applications">All applications →</button>
+        </div>
+        <div class="app-mini-list">${appRowsHtml}</div>
+      </div>
+    </div>
+
+    <div class="charts">${['Monthly rental income', 'Monthly expenses', 'Room occupancy', 'Payment status', 'Property performance']
       .map((t, i) => `<div class="panel"><h3>${t}</h3><div class="chart-box"><canvas id="c${i}"></canvas></div></div>`).join('')}</div>`;
-  const colors = ['#0f766e', '#f59e0b', '#3b82f6', '#ef4444', '#8b5cf6'];
+
+  const dashEl = $('#dash');
+  dashEl.onclick = (e) => {
+    const qa = e.target.closest('[data-qa]');
+    if (qa) {
+      const mapCfg = { pay: 'payments', tenant: 'tenants', room: 'rooms', expense: 'expenses', property: 'properties' };
+      const target = mapCfg[qa.dataset.qa];
+      if (target && CFG[target]) openForm(CFG[target]);
+      return;
+    }
+    const jump = e.target.closest('[data-jump]');
+    if (jump) {
+      go(jump.dataset.jump);
+      return;
+    }
+    const rcptBtn = e.target.closest('[data-dash-rcpt]');
+    if (rcptBtn) {
+      const p = find('payments', rcptBtn.dataset.dashRcpt);
+      if (p) printReceipt(p);
+      return;
+    }
+    const revBtn = e.target.closest('[data-dash-review]');
+    if (revBtn) {
+      const a = find('applications', revBtn.dataset.dashReview);
+      if (a) reviewApplication(a);
+    }
+  };
+
+  const heroCanvas = $('#cHero');
+  if (heroCanvas) {
+    const ctx = heroCanvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 195);
+    grad.addColorStop(0, 'rgba(30, 95, 60, 0.22)');
+    grad.addColorStop(1, 'rgba(30, 95, 60, 0)');
+    charts.push(new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: c.months,
+        datasets: [
+          {
+            label: 'Collected Income',
+            data: c.incomeByMonth,
+            borderColor: '#1e5f3c',
+            backgroundColor: grad,
+            fill: true,
+            tension: 0.36,
+            borderWidth: 2,
+            pointRadius: 3,
+            pointBackgroundColor: '#1e5f3c',
+          },
+          {
+            label: 'Expenses',
+            data: c.expenseByMonth,
+            borderColor: '#b91c1c',
+            backgroundColor: 'transparent',
+            fill: false,
+            tension: 0.36,
+            borderWidth: 1.8,
+            borderDash: [4, 4],
+            pointRadius: 2.5,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, color: '#46574f', font: { family: 'Urbanist', size: 11 } } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#72857c', font: { family: 'Urbanist', size: 11 } } },
+          y: { beginAtZero: true, grid: { color: 'rgba(20, 33, 27, 0.06)' }, ticks: { color: '#72857c', font: { family: 'Urbanist', size: 11 }, callback: (v) => '₱' + v.toLocaleString() } },
+        },
+      },
+    }));
+  }
+
+  const colors = ['#1e5f3c', '#2e7d52', '#4d9b6f', '#72b890', '#a3d9b7'];
   const mk = (i, type, labels, datasets, extra = {}) => charts.push(new Chart($('#c' + i), { type, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, ...extra } }));
-  const scale = { scales: { y: { beginAtZero: true, ticks: { callback: (v) => '₱' + v.toLocaleString() } } } };
-  mk(0, 'bar', c.months, [{ label: 'Income', data: c.incomeByMonth, backgroundColor: '#0f766e' }], scale);
-  mk(1, 'bar', c.months, [{ label: 'Expenses', data: c.expenseByMonth, backgroundColor: '#f59e0b' }], scale);
-  mk(2, 'line', c.months, [{ label: 'Income', data: c.incomeByMonth, borderColor: '#0f766e', tension: .3 }, { label: 'Expenses', data: c.expenseByMonth, borderColor: '#ef4444', tension: .3 }], scale);
-  mk(3, 'doughnut', c.occupancy.labels, [{ data: c.occupancy.values, backgroundColor: ['#16a34a', '#3b82f6', '#f59e0b', '#ef4444'] }]);
-  mk(4, 'pie', c.paymentStatus.labels, [{ data: c.paymentStatus.values, backgroundColor: ['#16a34a', '#f59e0b', '#3b82f6', '#ef4444'] }]);
-  mk(5, 'bar', c.propertyPerformance.labels, [{ label: 'Collected', data: c.propertyPerformance.values, backgroundColor: colors }], { ...scale, indexAxis: 'y', scales: { x: { beginAtZero: true } } });
+  const scale = {
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#72857c' } },
+      y: { beginAtZero: true, grid: { color: 'rgba(20, 33, 27, 0.06)' }, ticks: { color: '#72857c', callback: (v) => '₱' + v.toLocaleString() } },
+    },
+  };
+  mk(0, 'bar', c.months, [{ label: 'Income', data: c.incomeByMonth, backgroundColor: '#1e5f3c', borderRadius: 6 }], scale);
+  mk(1, 'bar', c.months, [{ label: 'Expenses', data: c.expenseByMonth, backgroundColor: '#d97706', borderRadius: 6 }], scale);
+  mk(2, 'doughnut', c.occupancy.labels, [{ data: c.occupancy.values, backgroundColor: ['#15803d', '#1d4ed8', '#b45309', '#b91c1c'], borderWidth: 0 }]);
+  mk(3, 'pie', c.paymentStatus.labels, [{ data: c.paymentStatus.values, backgroundColor: ['#15803d', '#b45309', '#1d4ed8', '#b91c1c'], borderWidth: 0 }]);
+  mk(4, 'bar', c.propertyPerformance.labels, [{ label: 'Collected', data: c.propertyPerformance.values, backgroundColor: colors, borderRadius: 6 }], {
+    indexAxis: 'y',
+    scales: {
+      x: { beginAtZero: true, grid: { color: 'rgba(20, 33, 27, 0.06)' }, ticks: { callback: (v) => '₱' + v.toLocaleString() } },
+      y: { grid: { display: false } },
+    },
+  });
 }
 
 // ---------- reports ----------
