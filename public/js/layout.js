@@ -164,13 +164,6 @@
         </nav>
 
         <div class="cb-nav-right">
-          <a class="cb-host-link" href="/owner.html">Host Portal</a>
-          <a class="cb-globe-btn" href="/rentals.html" aria-label="Explore Alangilan map" title="Explore Alangilan map">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9.5"/>
-              <path d="M2.8 12h18.4M12 2.5c2.6 2.8 4 6.1 4 9.5s-1.4 6.7-4 9.5c-2.6-2.8-4-6.1-4-9.5s1.4-6.7 4-9.5z"/>
-            </svg>
-          </a>
           <button type="button" class="cb-mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileDrawer">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16"/>
@@ -412,3 +405,4 @@
     document.addEventListener('mouseleave', () => cursorEl.classList.remove('is-visible'));
   }
 })();
+
