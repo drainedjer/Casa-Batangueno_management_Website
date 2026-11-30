@@ -1,5 +1,5 @@
 -- =============================================================================
--- HavenStay: Apartment & Dormitory Rental Management System
+-- CasaBatangueño: Apartment & Dormitory Rental Management System
 -- MySQL 8.0 / MariaDB Relational Database Schema (XAMPP / phpMyAdmin Ready)
 -- =============================================================================
 

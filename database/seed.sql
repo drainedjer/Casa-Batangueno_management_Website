@@ -1,5 +1,5 @@
 -- =============================================================================
--- HavenStay: Sample Seed Data for rental_management_db
+-- CasaBatangueño: Sample Seed Data for rental_management_db
 -- Demo passwords (bcrypt hashed):
 --   owner@casa-bat.com / Owner123!
 --   admin@casa-bat.com / Admin123!
@@ -16,7 +16,7 @@ INSERT INTO users (id, full_name, email, password_hash, role, phone, is_active, 
 (4, 'Papi Junjun Namir', 'customer@gmail.com', '$2a$10$SVeWMjWyIhSAHOUClwXCfe8PN5Iu3GykhlTtCBxefOFJaIcVE4nJK', 'customer', '', 1, '2026-11-29 08:00:00');
 
 INSERT INTO owners (id, user_id, business_name, tax_id, billing_address) VALUES
-(1, 1, 'HavenStay Property Holdings', 'TIN-402-881-990', 'Alangilan, Batangas City');
+(1, 1, 'CasaBatangueño Property Holdings', 'TIN-402-881-990', 'Alangilan, Batangas City');
 
 INSERT INTO expense_categories (id, name, description) VALUES
 (1, 'Electricity', 'Monthly electric utility charges'),
