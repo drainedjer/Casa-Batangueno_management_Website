@@ -616,6 +616,8 @@ body.cb-public .nav-drop-menu button.nav-drop-logout:hover {
   opacity: 0;
   pointer-events: none;
   z-index: 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .hero-slide.is-active,
@@ -643,6 +645,8 @@ body.cb-public .nav-drop-menu button.nav-drop-logout:hover {
   background-repeat: no-repeat;
   transform: scale(1.04);
   will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .slide-tint {
@@ -839,7 +843,9 @@ body.cb-public .nav-drop-menu button.nav-drop-logout:hover {
   padding: 0;
   background: #2b2226;
   pointer-events: auto;
-  transform: scale(0);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transform: scale(0) translateZ(0);
   transition:
     top .9s var(--ease),
     left .9s var(--ease),
@@ -850,7 +856,7 @@ body.cb-public .nav-drop-menu button.nav-drop-logout:hover {
 }
 
 .hero-cinema.is-intro .rail-thumb {
-  transform: scale(1);
+  transform: scale(1) translateZ(0);
 }
 
 .rail-thumb img {
@@ -858,20 +864,26 @@ body.cb-public .nav-drop-menu button.nav-drop-logout:hover {
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: 50%;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .rail-thumb.is-active {
   box-shadow: 0 0 0 9px rgba(255, 255, 255, .55), 0 14px 34px rgba(60, 30, 30, .35);
 }
 
-.rail-thumb:hover {
-  transform: scale(1.07);
-  box-shadow: 0 16px 38px rgba(50, 22, 24, .42);
-}
+@media (hover: hover) and (pointer: fine) {
+  .rail-thumb:hover {
+    transform: scale(1.07) translateZ(0);
+    box-shadow: 0 16px 38px rgba(50, 22, 24, .42);
+  }
 
-.rail-thumb.is-active:hover {
-  transform: scale(1.07);
-  box-shadow: 0 0 0 9px rgba(255, 255, 255, .62), 0 18px 40px rgba(50, 22, 24, .44);
+  .rail-thumb.is-active:hover {
+    transform: scale(1.07) translateZ(0);
+    box-shadow: 0 0 0 9px rgba(255, 255, 255, .62), 0 18px 40px rgba(50, 22, 24, .44);
+  }
 }
 
 .rail-connector {
@@ -3244,9 +3256,54 @@ body.cb-public .modal-bg .modal .btn:hover {
     line-height: .95;
   }
 
+  .mist-band,
+  .rail-ring,
   .rail-connector,
   .rail-caption {
     display: none !important;
+  }
+
+  .hero-rail {
+    top: auto;
+    bottom: calc(16vh + 216px);
+    left: 0;
+    right: 0;
+    height: auto;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .rail-thumb {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    border-width: 2.5px;
+    opacity: 0;
+    transform: scale(.75) translateZ(0);
+    transition:
+      transform .45s var(--out),
+      opacity .45s ease,
+      box-shadow .35s var(--out),
+      border-color .35s ease;
+    transition-delay: 0ms !important;
+  }
+
+  .hero-cinema.is-intro .rail-thumb {
+    opacity: .72;
+    transform: scale(.9) translateZ(0);
+  }
+
+  .hero-cinema.is-intro .rail-thumb.is-active {
+    opacity: 1;
+    transform: scale(1.16) translateZ(0);
+    border-color: #fff;
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, .42), 0 10px 24px rgba(20, 33, 27, .35);
   }
 
   .hero-search-wrap {

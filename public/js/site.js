@@ -171,6 +171,7 @@ function initHeroCinema() {
   const rail = $('#heroRail');
 
   let activeIdx = 0;
+  let queuedIdx = null;
   let wipeRaf = null;
   let autoTimer = null;
   let captionTimer = null;
@@ -185,6 +186,22 @@ function initHeroCinema() {
 
   function layoutRail(idx = activeIdx) {
     const vw = window.innerWidth;
+    if (vw <= 640) {
+      thumbs.forEach((btn) => {
+        btn.style.width = '';
+        btn.style.height = '';
+        btn.style.left = '';
+        btn.style.top = '';
+        btn.style.transitionDelay = '';
+        btn.classList.toggle('is-active', Number(btn.dataset.thumb) === idx);
+      });
+      if (ringInner) ringInner.style.cssText = '';
+      if (ringOuter) ringOuter.style.cssText = '';
+      if (connector) connector.style.cssText = '';
+      if (caption) caption.style.cssText = '';
+      return;
+    }
+
     const vh = hero.getBoundingClientRect().height || window.innerHeight;
     const activeSize = clamp(vw * 0.113, 96, 190);
     const inactiveSize = clamp(vw * 0.054, 46, 92);
@@ -252,7 +269,11 @@ function initHeroCinema() {
   }
 
   function goToSlide(nextIdx) {
-    if (nextIdx === activeIdx || isTransitioning) return;
+    if (nextIdx === activeIdx) return;
+    if (isTransitioning) {
+      queuedIdx = nextIdx;
+      return;
+    }
     isTransitioning = true;
     const prevIdx = activeIdx;
     activeIdx = nextIdx;
@@ -261,75 +282,110 @@ function initHeroCinema() {
     const incoming = slides[nextIdx];
     const outPhoto = photos[prevIdx];
     const inPhoto = photos[nextIdx];
+    const mobileMode = window.innerWidth <= 640;
 
-    // Rail re-layouts and hides connector/caption
+    // Rail re-layouts and hides connector/caption on desktop
     layoutRail(nextIdx);
-    if (connector) connector.classList.remove('is-visible');
-    if (caption) caption.classList.remove('is-visible');
-    clearTimeout(captionTimer);
-    captionTimer = setTimeout(() => {
+    if (!mobileMode) {
+      if (connector) connector.classList.remove('is-visible');
+      if (caption) caption.classList.remove('is-visible');
+      clearTimeout(captionTimer);
+      captionTimer = setTimeout(() => {
+        const copy = SLIDE_CAPTIONS[nextIdx];
+        if (captionTitle && copy) captionTitle.textContent = copy.title;
+        if (captionDesc && copy) captionDesc.textContent = copy.desc;
+        if (connector) connector.classList.add('is-visible');
+        if (caption) caption.classList.add('is-visible');
+      }, 650);
+    } else {
       const copy = SLIDE_CAPTIONS[nextIdx];
       if (captionTitle && copy) captionTitle.textContent = copy.title;
       if (captionDesc && copy) captionDesc.textContent = copy.desc;
-      if (connector) connector.classList.add('is-visible');
-      if (caption) caption.classList.add('is-visible');
-    }, 650);
+    }
 
-    slides.forEach((s, i) => {
+    slides.forEach((s) => {
       s.classList.remove('is-active', 'is-outgoing', 'is-incoming');
       s.style.webkitMaskImage = '';
       s.style.maskImage = '';
-      if (i !== prevIdx && i !== nextIdx) s.style.opacity = '0';
+      s.style.opacity = '';
     });
 
-    outgoing.style.opacity = '1';
-    incoming.style.opacity = '1';
     outgoing.classList.add('is-outgoing');
-    incoming.classList.add('is-incoming');
+
+    if (mobileMode) {
+      incoming.style.opacity = '0';
+      if (inPhoto) inPhoto.style.transform = 'translate3d(0, 0, 0) scale(1.09)';
+      incoming.classList.add('is-incoming');
+      if (mistBand) mistBand.style.opacity = '0';
+    } else {
+      const initMask = 'linear-gradient(to left, #000 0%, rgba(0,0,0,.6) 0%, transparent 0%)';
+      incoming.style.webkitMaskImage = initMask;
+      incoming.style.maskImage = initMask;
+      if (inPhoto) inPhoto.style.transform = 'translate3d(2%, 0, 0) scale(1.12)';
+      incoming.classList.add('is-incoming');
+    }
 
     const start = performance.now();
-    const duration = 1250;
+    const duration = mobileMode ? 900 : 1250;
 
     if (wipeRaf) cancelAnimationFrame(wipeRaf);
     function step(now) {
       const raw = Math.min(1, (now - start) / duration);
       const p = easeInOutCubic(raw);
 
-      const transStart = p * 135;
-      const opaqueEnd = transStart - 35;
-      const mid = (opaqueEnd + transStart) / 2;
-      const mask = `linear-gradient(to left, #000 ${opaqueEnd}%, rgba(0,0,0,.6) ${mid}%, transparent ${transStart}%)`;
-      incoming.style.webkitMaskImage = mask;
-      incoming.style.maskImage = mask;
+      if (mobileMode) {
+        incoming.style.opacity = String(p);
+        const inScale = 1.09 - 0.05 * p;
+        if (inPhoto) inPhoto.style.transform = `translate3d(0, 0, 0) scale(${inScale})`;
+        const outScale = 1.04 + 0.03 * p;
+        if (outPhoto) outPhoto.style.transform = `translate3d(0, 0, 0) scale(${outScale})`;
+      } else {
+        const transStart = p * 135;
+        const opaqueEnd = Math.max(0, transStart - 35);
+        const mid = Math.max(0, (opaqueEnd + transStart) / 2);
+        const end = Math.min(100, Math.max(0, transStart));
+        const mask = `linear-gradient(to left, #000 ${Math.min(100, opaqueEnd)}%, rgba(0,0,0,.6) ${Math.min(100, mid)}%, transparent ${end}%)`;
+        incoming.style.webkitMaskImage = mask;
+        incoming.style.maskImage = mask;
 
-      const inScale = 1.12 - 0.08 * p;
-      const inShift = 2 * (1 - p);
-      if (inPhoto) inPhoto.style.transform = `translate3d(${inShift}%, 0, 0) scale(${inScale})`;
+        const inScale = 1.12 - 0.08 * p;
+        const inShift = 2 * (1 - p);
+        if (inPhoto) inPhoto.style.transform = `translate3d(${inShift}%, 0, 0) scale(${inScale})`;
 
-      const outScale = 1.04 + 0.05 * p;
-      const outShift = -2 * p;
-      if (outPhoto) outPhoto.style.transform = `translate3d(${outShift}%, 0, 0) scale(${outScale})`;
+        const outScale = 1.04 + 0.05 * p;
+        const outShift = -2 * p;
+        if (outPhoto) outPhoto.style.transform = `translate3d(${outShift}%, 0, 0) scale(${outScale})`;
 
-      if (mistBand) {
-        const vw = window.innerWidth;
-        const bandW = vw * 0.34;
-        const edgeX = vw * (1 - transStart / 100);
-        mistBand.style.opacity = String(Math.sin(Math.PI * p) * 0.95);
-        mistBand.style.transform = `translate3d(${edgeX - bandW * 0.5}px, 0, 0)`;
+        if (mistBand) {
+          const vw = window.innerWidth;
+          const bandW = vw * 0.34;
+          const edgeX = vw * (1 - transStart / 100);
+          mistBand.style.opacity = String(Math.sin(Math.PI * p) * 0.95);
+          mistBand.style.transform = `translate3d(${edgeX - bandW * 0.5}px, 0, 0)`;
+        }
       }
 
       if (raw < 1) {
         wipeRaf = requestAnimationFrame(step);
       } else {
+        wipeRaf = null;
         outgoing.classList.remove('is-outgoing');
-        outgoing.style.opacity = '0';
+        outgoing.style.opacity = '';
         incoming.classList.remove('is-incoming');
         incoming.classList.add('is-active');
+        incoming.style.opacity = '';
         incoming.style.webkitMaskImage = '';
         incoming.style.maskImage = '';
         if (mistBand) mistBand.style.opacity = '0';
         slideStartTime = performance.now();
         isTransitioning = false;
+        if (queuedIdx !== null && queuedIdx !== activeIdx) {
+          const next = queuedIdx;
+          queuedIdx = null;
+          goToSlide(next);
+        } else {
+          queuedIdx = null;
+        }
       }
     }
     wipeRaf = requestAnimationFrame(step);
@@ -338,6 +394,7 @@ function initHeroCinema() {
   function restartAutoAdvance() {
     clearInterval(autoTimer);
     autoTimer = setInterval(() => {
+      if (document.hidden) return;
       if (typeof window.isDetailOpen === 'function' && window.isDetailOpen()) return;
       goToSlide((activeIdx + 1) % slides.length);
     }, 5200);
@@ -357,9 +414,11 @@ function initHeroCinema() {
       w.style.transitionDelay = `${250 + i * 90}ms`;
     });
   });
-  thumbs.forEach((btn, i) => {
-    btn.style.transitionDelay = `${350 + i * 140}ms, 0ms, 0ms, 0ms, ${350 + i * 140}ms, 0ms`;
-  });
+  if (window.innerWidth > 640) {
+    thumbs.forEach((btn, i) => {
+      btn.style.transitionDelay = `${350 + i * 140}ms, 0ms, 0ms, 0ms, ${350 + i * 140}ms, 0ms`;
+    });
+  }
 
   layoutRail(0);
   if (connector) connector.classList.remove('is-visible');
@@ -382,14 +441,17 @@ function initHeroCinema() {
   }, { passive: true });
 
   function kenBurnsLoop(now) {
-    if (!isTransitioning) {
-      const elapsed = Math.min(12, (now - slideStartTime) / 1000);
-      const scale = 1.04 + elapsed * 0.0035;
-      const px = -pointerX * 0.6;
-      const py = -pointerY * 0.5;
-      const livePhoto = photos[activeIdx];
-      if (livePhoto) {
-        livePhoto.style.transform = `translate3d(${px}%, ${py}%, 0) scale(${scale})`;
+    if (!isTransitioning && !document.hidden) {
+      const vh = hero.offsetHeight || window.innerHeight || 800;
+      if (window.scrollY <= vh) {
+        const elapsed = Math.min(12, (now - slideStartTime) / 1000);
+        const scale = 1.04 + elapsed * 0.0035;
+        const px = -pointerX * 0.6;
+        const py = -pointerY * 0.5;
+        const livePhoto = photos[activeIdx];
+        if (livePhoto) {
+          livePhoto.style.transform = `translate3d(${px}%, ${py}%, 0) scale(${scale})`;
+        }
       }
     }
     requestAnimationFrame(kenBurnsLoop);
@@ -398,7 +460,7 @@ function initHeroCinema() {
 
   // Scroll choreography
   function onScrollHero() {
-    const sy = window.scrollY;
+    const sy = Math.max(0, window.scrollY);
     const vh = window.innerHeight || 800;
     if (slideStack) slideStack.style.transform = `translate3d(0, ${sy * 0.42}px, 0)`;
     if (cloudBottom) {
@@ -417,8 +479,14 @@ function initHeroCinema() {
     }
   }
 
+  let lastResizeW = window.innerWidth;
   window.addEventListener('scroll', onScrollHero, { passive: true });
-  window.addEventListener('resize', () => layoutRail(activeIdx), { passive: true });
+  window.addEventListener('resize', () => {
+    const w = window.innerWidth;
+    if (w <= 640 && lastResizeW <= 640) return;
+    lastResizeW = w;
+    layoutRail(activeIdx);
+  }, { passive: true });
   restartAutoAdvance();
 }
 
