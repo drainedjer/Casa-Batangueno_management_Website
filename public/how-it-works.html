@@ -6,53 +6,85 @@
 <meta name="description" content="Learn the four-step rental process on CasaBatangueño from searching listings to application review, room reservation, and move-in.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=JetBrains+Mono:wght@700&family=Urbanist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=20261130c"><link rel="stylesheet" href="/css/public.css?v=20261130c"><link rel="stylesheet" href="/css/landing.css?v=20261130c">
+<link rel="stylesheet" href="/css/style.css?v=20261130c"><link rel="stylesheet" href="/css/public.css?v=20261130c"><link rel="stylesheet" href="/css/landing.css?v=20261130d">
 </head>
 <body class="cb-public cb-subpage" data-nav-solid="true">
 <div class="cb-cursor" id="cbCursor" aria-hidden="true"></div>
 <div id="site-nav"></div>
 
-<section class="page-head">
+<section class="page-head cb-sub-hero">
   <div class="container">
-    <h1>From search to move-in, in four clear steps</h1>
-    <p>A structured rental workflow designed to take you from comparing listings in Alangilan to confirmed room occupancy and monthly billing.</p>
+    <div class="cb-sub-hero-grid">
+      <div class="cb-sub-hero-copy">
+        <p class="cb-eyebrow">Transparent Rental Workflow · Alangilan</p>
+        <h1>From search to move-in, in four clear steps</h1>
+        <p class="cb-sub-lead">A structured rental workflow designed to take you from comparing listings near BatStateU Alangilan to confirmed room occupancy and monthly billing.</p>
+        <div class="cb-hero-actions">
+          <a class="cb-cta-primary" href="/rentals.html">Browse verified rentals</a>
+          <a class="cb-cta-secondary" href="#status-guide">View status guide</a>
+        </div>
+      </div>
+      <div class="cb-sub-hero-media">
+        <figure class="cb-hero-photo-card">
+          <img src="/images/APT-02.png" alt="Student dormitory building in Golden Country Homes, Alangilan" referrerpolicy="no-referrer">
+          <figcaption class="cb-hero-photo-caption">
+            <strong>Golden Country Homes &amp; Neptune St.</strong>
+            <span>Live room availability · Instant APP reference</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="section">
   <div class="container">
-    <h2>Rental Process</h2>
-    <p class="sub">Each stage moves directly from your online inquiry to confirmed move-in through the owner portal.</p>
+    <div class="cb-section-head">
+      <div>
+        <p class="cb-eyebrow">Step-by-Step Guide</p>
+        <h2>Rental Process</h2>
+        <p class="sub">Each stage moves directly from your online inquiry to confirmed move-in through the management portal.</p>
+      </div>
+    </div>
 
     <div class="timeline">
       <article class="t-step">
-        <div class="t-num">1</div>
+        <div class="t-step-head">
+          <span class="t-num">01</span>
+          <span class="t-stage">Discovery</span>
+        </div>
         <h3>Search &amp; Compare</h3>
         <p>Browse verified apartments, dormitories, studio units, and boarding houses across Batangas City. Narrow your options using price, occupant, and availability filters alongside the interactive map.</p>
         <div class="t-subhead">What happens</div>
         <ul class="t-list">
           <li>Filter listings by location, property type, monthly budget, and required bed capacity.</li>
           <li>Inspect room-by-room bed counts, house rules, and property locations on the map.</li>
-          <li>View property contact details inside each listing modal.</li>
+          <li>View property contact details inside each listing view.</li>
         </ul>
       </article>
 
       <article class="t-step">
-        <div class="t-num">2</div>
+        <div class="t-step-head">
+          <span class="t-num">02</span>
+          <span class="t-stage">Submission</span>
+        </div>
         <h3>Apply Online</h3>
-        <p>Select a property that matches your requirements and submit the online application form directly from the listing modal. No separate tenant account is required to send an application.</p>
+        <p>Select a property that matches your requirements and submit the online application form directly from the listing view. No separate tenant account is required to send an application.</p>
         <div class="t-subhead">What you'll need</div>
         <ul class="t-list">
-          <li>Full name, active email address, and reachable contact number.</li>
+          <li>Full name, active email address, and reachable <code>+63</code> mobile number.</li>
           <li>Preferred room type, expected move-in date, and number of occupants.</li>
-          <li>Receive an instant reference number (format <code>APP-YYYY-####</code>) with initial status <strong>Pending</strong>.</li>
+          <li>Receive an instant reference number (<code>APP-YYYY-####</code>) with initial status <strong>Pending</strong>.</li>
         </ul>
       </article>
 
       <article class="t-step">
-        <div class="t-num">3</div>
+        <div class="t-step-head">
+          <span class="t-num">03</span>
+          <span class="t-stage">Verification</span>
+        </div>
         <h3>Review &amp; Reservation</h3>
-        <p>The property owner or authorized staff reviews your application against current room availability. As your application progresses from Pending to Approved or Reserved, a specific room and reservation date are assigned.</p>
+        <p>The property owner or authorized staff reviews your application against current room availability. As your application progresses from Pending to Approved or Reserved, a room and date are assigned.</p>
         <div class="t-subhead">What happens</div>
         <ul class="t-list">
           <li>Owner checks available beds in rooms matching your occupant count.</li>
@@ -62,9 +94,12 @@
       </article>
 
       <article class="t-step">
-        <div class="t-num">4</div>
+        <div class="t-step-head">
+          <span class="t-num">04</span>
+          <span class="t-stage">Occupancy</span>
+        </div>
         <h3>Move-in</h3>
-        <p>Once your move-in is ready, your approved or reserved application is converted into an active tenant record. Room bed counts update automatically and monthly rent billing begins with official receipts.</p>
+        <p>Once your move-in is ready, your approved or reserved application is converted into an active tenant record. Room bed counts update automatically and monthly rent billing begins.</p>
         <div class="t-subhead">What happens</div>
         <ul class="t-list">
           <li>Application status becomes <strong>Completed</strong> upon tenant conversion.</li>
@@ -76,39 +111,78 @@
   </div>
 </section>
 
-<section class="section section-alt">
+<section class="section section-alt" id="status-guide">
   <div class="container">
-    <h2>Application Status Guide</h2>
-    <p class="sub">Understanding each status assigned to your application in the owner portal.</p>
-    <div class="panel-card" style="overflow:auto">
-      <table class="t">
-        <thead>
-          <tr><th>Status</th><th>Meaning</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><span class="badge b-warn">Pending</span></td><td>Application received and awaiting initial review by the property owner or staff.</td></tr>
-          <tr><td><span class="badge b-ok">Approved</span></td><td>Application has passed review and is eligible for room assignment or move-in conversion.</td></tr>
-          <tr><td><span class="badge b-info">Reserved</span></td><td>An available room has been assigned and held for your upcoming move-in date.</td></tr>
-          <tr><td><span class="badge b-bad">Rejected</span></td><td>Application could not be accommodated due to capacity, timing, or eligibility constraints.</td></tr>
-          <tr><td><span class="badge b-ok">Completed</span></td><td>Application has been converted into an active tenant record for the assigned room.</td></tr>
-          <tr><td><span class="badge b-bad">Cancelled</span></td><td>Application was withdrawn or closed before move-in conversion.</td></tr>
-        </tbody>
-      </table>
+    <div class="cb-split-showcase">
+      <div class="cb-split-main">
+        <p class="cb-eyebrow">Tracking Reference</p>
+        <h2>Application Status Guide</h2>
+        <p class="sub">Understanding each status assigned to your application in the management and customer portals.</p>
+        <div class="panel-card" style="overflow:auto">
+          <table class="t">
+            <thead>
+              <tr><th>Status</th><th>Meaning</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="badge b-warn">Pending</span></td><td>Application received and awaiting initial review by the property owner or staff.</td></tr>
+              <tr><td><span class="badge b-ok">Approved</span></td><td>Application has passed review and is eligible for room assignment or move-in conversion.</td></tr>
+              <tr><td><span class="badge b-info">Reserved</span></td><td>An available room has been assigned and held for your upcoming move-in date.</td></tr>
+              <tr><td><span class="badge b-bad">Rejected</span></td><td>Application could not be accommodated due to capacity, timing, or eligibility constraints.</td></tr>
+              <tr><td><span class="badge b-ok">Completed</span></td><td>Application has been converted into an active tenant record for the assigned room.</td></tr>
+              <tr><td><span class="badge b-bad">Cancelled</span></td><td>Application was withdrawn or closed before move-in conversion.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <aside class="cb-split-aside">
+        <figure class="cb-aside-photo">
+          <img src="/images/Room-02.png" alt="Dormitory room interior in Alangilan" referrerpolicy="no-referrer">
+          <figcaption>
+            <strong>Real-time bed tracking</strong>
+            <p>Every approved, reserved, or active tenant assignment automatically recalculates available beds across the building.</p>
+          </figcaption>
+        </figure>
+      </aside>
     </div>
   </div>
 </section>
 
 <section class="section">
   <div class="container">
-    <div class="panel-card" style="margin-bottom:28px">
-      <h2>Tips for a faster approval</h2>
-      <p class="sub" style="margin-bottom:10px">Providing accurate details on your first submission helps owners verify room fit quickly.</p>
-      <ul class="tips-list">
-        <li><strong>Complete contact details:</strong> Double-check your email address and mobile number so the owner can reach you without delay.</li>
-        <li><strong>Accurate move-in date:</strong> Select the exact date you plan to occupy the room so reservation scheduling aligns with room turnover.</li>
-        <li><strong>Number of occupants:</strong> Enter the true headcount so the owner can match your group to a room with enough available beds.</li>
-        <li><strong>Short message:</strong> Include a brief note about your school or work schedule, room preferences, or questions about house rules.</li>
-      </ul>
+    <div class="cb-section-head">
+      <div>
+        <p class="cb-eyebrow">Before You Apply</p>
+        <h2>Tips for a faster approval</h2>
+        <p class="sub">Providing accurate details on your first submission helps owners verify room fit quickly.</p>
+      </div>
+    </div>
+
+    <div class="cb-tips-grid">
+      <article class="cb-tip-card">
+        <span class="cb-tip-num">01</span>
+        <h3>Complete contact details</h3>
+        <p>Double-check your email address and <code>+63</code> mobile number so confirmation links and owner updates reach you without delay.</p>
+      </article>
+      <article class="cb-tip-card">
+        <span class="cb-tip-num">02</span>
+        <h3>Accurate move-in date</h3>
+        <p>Select the exact date you plan to occupy the room so reservation scheduling aligns cleanly with room turnover.</p>
+      </article>
+      <article class="cb-tip-card">
+        <span class="cb-tip-num">03</span>
+        <h3>True occupant headcount</h3>
+        <p>Enter the exact number of residents so the owner can match your group to a room with enough available beds.</p>
+      </article>
+      <article class="cb-tip-card">
+        <span class="cb-tip-num">04</span>
+        <h3>Helpful context note</h3>
+        <p>Include a brief note about your school or work schedule, preferred room tier, or questions about house rules.</p>
+      </article>
+    </div>
+
+    <div class="note-box">
+      <p><strong>Ready to apply?</strong> Compare available apartments, dormitories, and rooms around Alangilan and submit your application online.</p>
+      <a class="btn sm" href="/rentals.html">Find a Rental</a>
     </div>
   </div>
 </section>

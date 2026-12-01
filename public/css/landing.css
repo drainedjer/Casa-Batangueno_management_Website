@@ -213,6 +213,7 @@ body.cb-public .nav.is-solid {
   font-weight: 500;
   white-space: nowrap;
   padding: 6px 0;
+  transition: color .2s ease, opacity .2s ease;
 }
 
 .cb-nav-link::after {
@@ -232,6 +233,16 @@ body.cb-public .nav.is-solid {
 .cb-nav-link.active::after {
   transform: scaleX(1);
   transform-origin: left center;
+}
+
+body.cb-public .nav.is-solid .cb-nav-link.active {
+  color: #1e5f3c;
+  font-weight: 700;
+}
+
+body.cb-public .nav.is-solid .cb-nav-link.active::after {
+  height: 2px;
+  background: #1e5f3c;
 }
 
 .cb-nav-right {
@@ -1951,24 +1962,56 @@ body.cb-public .nav-drop-menu button.nav-drop-logout:hover {
 }
 
 /* ---------------- Rentals / Subpages Harmonization ---------------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 body.cb-public .page-head,
 body.cb-public .hero.hero-sm {
-  background: linear-gradient(180deg, var(--peach-top) 0%, var(--peach-mid) 100%);
+  position: relative;
+  background:
+    radial-gradient(64% 90% at 88% 12%, rgba(255, 255, 255, .58) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, var(--peach-top) 0%, var(--peach-mid) 72%, var(--peach-bot) 100%);
   color: var(--ink);
-  padding: 46px clamp(20px, 9.5vw, 170px) 38px;
+  padding: 44px clamp(20px, 9.5vw, 170px) 42px;
+  border-bottom: 1px solid rgba(20, 33, 27, .07);
+}
+
+body.cb-public .cb-eyebrow {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #1e5f3c;
 }
 
 body.cb-public .page-head h1,
 body.cb-public .hero.hero-sm h1 {
   font-family: 'Gilda Display', Georgia, serif;
   font-weight: 400;
-  font-size: clamp(30px, 3.6vw, 46px);
+  font-size: clamp(32px, 3.8vw, 48px);
+  line-height: 1.08;
   color: var(--ink);
+  margin: 0 0 12px;
+  text-wrap: balance;
 }
 
-body.cb-public .page-head p,
-body.cb-public .hero.hero-sm p {
+body.cb-public .page-head .cb-sub-lead,
+body.cb-public .hero.hero-sm .cb-sub-lead {
   color: var(--ink-muted);
+  font-size: 16px;
+  line-height: 1.6;
+  max-width: 60ch;
+  margin: 0;
 }
 
 body.cb-public .page-head .container,
@@ -1978,8 +2021,313 @@ body.cb-public .section .container {
   padding: 0;
 }
 
+/* Subpage Split Hero (How it Works & About) */
+body.cb-public .cb-sub-hero-grid {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+
+body.cb-public .cb-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+body.cb-public .cb-cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: #1e5f3c;
+  color: #fff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px rgba(30, 95, 60, .2);
+  transition: background-color .2s ease, transform .2s var(--out);
+}
+
+body.cb-public .cb-cta-primary:hover {
+  background: #16482d;
+  transform: translateY(-1px);
+}
+
+body.cb-public .cb-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1.4px solid rgba(20, 33, 27, .24);
+  background: rgba(255, 255, 255, .62);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color .2s ease, border-color .2s ease;
+}
+
+body.cb-public .cb-cta-secondary:hover {
+  background: #fff;
+  border-color: var(--ink);
+}
+
+body.cb-public .cb-hero-photo-card {
+  position: relative;
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #24342d;
+  box-shadow: 0 22px 50px rgba(20, 46, 33, .18);
+  border: 1px solid rgba(255, 255, 255, .7);
+}
+
+body.cb-public .cb-hero-photo-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+body.cb-public .cb-hero-photo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 38%, rgba(16, 28, 22, .78) 100%);
+  pointer-events: none;
+}
+
+body.cb-public .cb-hero-photo-caption {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 16px;
+  z-index: 2;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.cb-public .cb-hero-photo-caption strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+body.cb-public .cb-hero-photo-caption span {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, .86);
+}
+
+/* Rentals Hero Top + Glass Search Filter Card */
+body.cb-public .cb-sub-hero-top {
+  display: grid;
+  grid-template-columns: 1.3fr .7fr;
+  gap: clamp(20px, 3.5vw, 44px);
+  align-items: center;
+  margin-bottom: 26px;
+}
+
+body.cb-public .cb-sub-hero-mosaic {
+  position: relative;
+  height: 168px;
+}
+
+body.cb-public .cb-mosaic-frame {
+  position: absolute;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #24342d;
+  border: 2px solid rgba(255, 255, 255, .86);
+  box-shadow: 0 14px 34px rgba(20, 46, 33, .18);
+}
+
+body.cb-public .cb-mosaic-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 1.2s cubic-bezier(.42, 0, .58, 1), transform 1.2s cubic-bezier(.22, 1, .36, 1);
+  will-change: opacity, transform;
+}
+
+body.cb-public .cb-mosaic-frame img.is-entering {
+  opacity: 0;
+  transform: scale(1);
+}
+
+body.cb-public .cb-mosaic-frame img.is-zoomed {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.cb-public .cb-mosaic-frame img,
+  body.cb-public .cb-mosaic-frame img.is-zoomed {
+    transition: none;
+    transform: scale(1);
+  }
+}
+
+body.cb-public .cb-mosaic-frame--main {
+  right: 0;
+  top: 0;
+  width: 76%;
+  height: 146px;
+}
+
+body.cb-public .cb-mosaic-frame--inset {
+  left: 0;
+  bottom: 0;
+  width: 46%;
+  height: 108px;
+  z-index: 2;
+}
+
+body.cb-public .rentals-filter-card {
+  background: rgba(255, 255, 255, .93);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(20, 33, 27, .08);
+  border-radius: 22px;
+  padding: 16px 18px 14px;
+  box-shadow: 0 18px 50px rgba(32, 74, 54, .12);
+}
+
+body.cb-public .rentals-filter-card .search {
+  display: grid;
+  grid-template-columns: 1.9fr 1.15fr .8fr .8fr .75fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+body.cb-public .rentals-filter-card .search .field {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+body.cb-public .rentals-filter-card .search label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--ink-muted);
+  margin-bottom: 5px;
+}
+
+body.cb-public .rentals-filter-card .search input,
+body.cb-public .rentals-filter-card .search select {
+  height: 42px;
+  border-radius: 11px;
+  border: 1px solid rgba(20, 33, 27, .14);
+  background: #f7fcf9;
+  color: var(--ink);
+  font-size: 13.5px;
+  padding: 8px 11px;
+}
+
+body.cb-public .rentals-filter-card .search input:focus,
+body.cb-public .rentals-filter-card .search select:focus {
+  outline: 2px solid rgba(30, 95, 60, .2);
+  border-color: #1e5f3c;
+  background: #fff;
+}
+
+body.cb-public .rentals-reset-btn {
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 11px;
+  border: 1px solid rgba(20, 33, 27, .16);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+
+body.cb-public .rentals-reset-btn:hover {
+  background: var(--peach-mid);
+  border-color: rgba(30, 95, 60, .35);
+  color: #1e5f3c;
+}
+
+body.cb-public .checks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(20, 33, 27, .08);
+}
+
+body.cb-public .checks-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+body.cb-public .checks-toggle input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #1e5f3c;
+}
+
+body.cb-public .checks-amenity {
+  min-width: 220px;
+}
+
+body.cb-public .checks-amenity select {
+  height: 36px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 33, 27, .14);
+  background: #f7fcf9;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+body.cb-public .rentals-results-head {
+  margin-bottom: 22px;
+  align-items: flex-end;
+}
+
+body.cb-public .rentals-map-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+body.cb-public .rentals-map-wrap {
+  position: sticky;
+  top: 94px;
+}
+
+/* Subpage Sections */
 body.cb-public .section {
-  padding: 44px clamp(20px, 9.5vw, 170px);
+  padding: 52px clamp(20px, 9.5vw, 170px);
+}
+
+body.cb-public .cb-section-head {
+  margin-bottom: 26px;
 }
 
 body.cb-public .section h2 {
@@ -1988,10 +2336,14 @@ body.cb-public .section h2 {
   font-size: clamp(26px, 2.5vw, 34px);
   color: var(--ink);
   margin: 0 0 8px;
+  text-wrap: balance;
 }
 
 body.cb-public .section .sub {
   color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 66ch;
   margin: 0 0 24px;
 }
 
@@ -2001,33 +2353,153 @@ body.cb-public .section-alt {
   border-bottom: 1px solid rgba(20, 33, 27, .08);
 }
 
-body.cb-public .values-grid {
+/* About Mission Split & Numbered Pillars */
+body.cb-public .cb-mission-split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 18px;
+  grid-template-columns: .82fr 1.18fr;
+  gap: clamp(28px, 4.5vw, 60px);
+  align-items: start;
 }
 
-body.cb-public .info-card {
-  background: rgba(255, 255, 255, .92);
+body.cb-public .cb-mission-visual {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+body.cb-public .cb-mission-photo {
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: #24342d;
+  box-shadow: 0 20px 44px rgba(20, 46, 33, .14);
+}
+
+body.cb-public .cb-mission-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+body.cb-public .cb-neighborhood-note {
+  background: rgba(255, 255, 255, .86);
   border: 1px solid rgba(20, 33, 27, .08);
   border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 14px 36px rgba(20, 46, 33, .08);
+  padding: 18px 20px;
 }
 
-body.cb-public .info-card h3 {
+body.cb-public .cb-neighborhood-note p:last-child {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+body.cb-public .values-grid.cb-pillars-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  border-top: 1px solid rgba(20, 33, 27, .12);
+}
+
+body.cb-public .info-card.cb-pillar-item {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(20, 33, 27, .1);
+  border-radius: 0;
+  padding: 18px 4px;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+body.cb-public .cb-pillar-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e5f3c;
+  padding-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+body.cb-public .info-card.cb-pillar-item h3 {
   font-family: 'Gilda Display', Georgia, serif;
   font-weight: 400;
   font-size: 21px;
   color: var(--ink);
-  margin: 0 0 8px;
+  margin: 0 0 5px;
 }
 
-body.cb-public .info-card p {
+body.cb-public .info-card.cb-pillar-item p {
   margin: 0;
   font-size: 14.5px;
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--ink-muted);
+}
+
+/* About Sticky FAQ Layout */
+body.cb-public .cb-faq-layout {
+  display: grid;
+  grid-template-columns: .72fr 1.28fr;
+  gap: clamp(28px, 4.5vw, 56px);
+  align-items: start;
+}
+
+body.cb-public .cb-faq-sidebar {
+  position: sticky;
+  top: 96px;
+}
+
+body.cb-public .cb-faq-sidebar .sub {
+  margin-bottom: 18px;
+}
+
+body.cb-public .cb-faq-index {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+body.cb-public .cb-faq-index a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, .74);
+  border: 1px solid rgba(20, 33, 27, .08);
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+body.cb-public .cb-faq-index a:hover {
+  background: var(--peach-top);
+  border-color: rgba(30, 95, 60, .28);
+  color: #1e5f3c;
+}
+
+body.cb-public .cb-faq-thumb {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: #24342d;
+  box-shadow: 0 14px 32px rgba(20, 46, 33, .12);
+}
+
+body.cb-public .cb-faq-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 body.cb-public .faq-group {
@@ -2039,10 +2511,10 @@ body.cb-public .faq-group:last-of-type {
 }
 
 body.cb-public .faq-group h3 {
-  font-family: 'Urbanist', sans-serif;
-  font-size: 17px;
-  font-weight: 700;
-  color: #1e5f3c;
+  font-family: 'Gilda Display', Georgia, serif;
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--ink);
   margin: 0 0 12px;
 }
 
@@ -2135,13 +2607,13 @@ body.cb-public .note-box {
   background: var(--peach-top);
   border: 1px solid rgba(30, 95, 60, .18);
   border-radius: 16px;
-  padding: 18px 22px;
+  padding: 20px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-  margin-top: 26px;
+  margin-top: 28px;
 }
 
 body.cb-public .note-box p {
@@ -2161,7 +2633,7 @@ body.cb-public .note-box .btn {
   border: 1px solid #1e5f3c;
   color: #fff;
   border-radius: 999px;
-  padding: 9px 20px;
+  padding: 10px 22px;
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -2176,7 +2648,7 @@ body.cb-public .note-box .btn:hover {
 }
 
 body.cb-public .rentals-shell {
-  padding: 32px clamp(20px, 9.5vw, 170px) 64px;
+  padding: 36px clamp(20px, 9.5vw, 170px) 68px;
 }
 
 body.cb-public .rentals-layout {
@@ -2194,10 +2666,9 @@ body.cb-public .rentals-grid {
 
 body.cb-public #map {
   height: 580px;
-  border-radius: 14px;
-  box-shadow: 0 12px 30px rgba(110, 60, 50, .14);
-  position: sticky;
-  top: 94px;
+  border-radius: 16px;
+  border: 1px solid rgba(20, 33, 27, .08);
+  box-shadow: 0 16px 36px rgba(20, 46, 33, .12);
 }
 
 body.cb-public #site-footer > footer#contact {
@@ -2264,6 +2735,7 @@ body.cb-public #site-footer > footer#contact .footer-copy {
   color: var(--ink-muted);
 }
 
+/* How it Works Timeline, Split Showcase & Tips */
 body.cb-public .timeline {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -2275,71 +2747,169 @@ body.cb-public .timeline {
 body.cb-public .timeline .t-step {
   background: rgba(255, 255, 255, .94);
   border: 1px solid rgba(20, 33, 27, .08);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 22px;
-  box-shadow: 0 14px 36px rgba(20, 46, 33, .08);
+  box-shadow: 0 14px 36px rgba(20, 46, 33, .07);
   position: relative;
   z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: transform .25s var(--out), box-shadow .25s var(--out);
+}
+
+body.cb-public .timeline .t-step:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 44px rgba(20, 46, 33, .11);
+}
+
+body.cb-public .timeline .t-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(20, 33, 27, .08);
 }
 
 body.cb-public .timeline .t-step .t-num {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #a3d9b7;
-  color: var(--ink);
-  font-weight: 800;
-  font-size: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 15px;
+  color: #1e5f3c;
+  font-variant-numeric: tabular-nums;
+}
+
+body.cb-public .timeline .t-stage {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 
 body.cb-public .timeline .t-step h3 {
   font-family: 'Gilda Display', Georgia, serif;
   font-weight: 400;
-  font-size: 20px;
+  font-size: 21px;
   color: var(--ink);
   margin: 4px 0 0;
 }
 
 body.cb-public .timeline .t-step p {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--ink-muted);
 }
 
 body.cb-public .timeline .t-step .t-subhead {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: .04em;
-  background: #a3d9b7;
-  color: var(--ink);
-  padding: 4px 10px;
-  border-radius: 6px;
-  align-self: flex-start;
-  margin-top: 6px;
+  letter-spacing: .06em;
+  color: #1e5f3c;
+  padding-top: 10px;
+  margin-top: auto;
+  border-top: 1px solid rgba(20, 33, 27, .08);
 }
 
 body.cb-public .timeline .t-list {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 17px;
   font-size: 13.5px;
+  line-height: 1.55;
   color: var(--ink-muted);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+}
+
+body.cb-public .cb-split-showcase {
+  display: grid;
+  grid-template-columns: 1.28fr .72fr;
+  gap: clamp(24px, 4vw, 44px);
+  align-items: start;
+}
+
+body.cb-public .cb-aside-photo {
+  margin: 0;
+  background: #fff;
+  border: 1px solid rgba(20, 33, 27, .08);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(20, 46, 33, .08);
+}
+
+body.cb-public .cb-aside-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
+}
+
+body.cb-public .cb-aside-photo figcaption {
+  padding: 16px 18px;
+}
+
+body.cb-public .cb-aside-photo figcaption strong {
+  display: block;
+  font-family: 'Gilda Display', Georgia, serif;
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+body.cb-public .cb-aside-photo figcaption p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+body.cb-public .cb-tips-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+body.cb-public .cb-tip-card {
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(20, 33, 27, .08);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 10px 28px rgba(20, 46, 33, .06);
+}
+
+body.cb-public .cb-tip-num {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e5f3c;
+  margin-bottom: 8px;
+}
+
+body.cb-public .cb-tip-card h3 {
+  font-family: 'Gilda Display', Georgia, serif;
+  font-weight: 400;
+  font-size: 19px;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+
+body.cb-public .cb-tip-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-muted);
 }
 
 body.cb-public .panel-card {
   background: rgba(255, 255, 255, .94);
   border: 1px solid rgba(20, 33, 27, .08);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 14px 36px rgba(20, 46, 33, .08);
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: 0 14px 36px rgba(20, 46, 33, .07);
 }
 
 body.cb-public .tips-list {
@@ -2360,14 +2930,19 @@ body.cb-public table.t {
 
 body.cb-public table.t th,
 body.cb-public table.t td {
-  padding: 10px 12px;
+  padding: 11px 12px;
   border-bottom: 1px solid rgba(20, 33, 27, .08);
   text-align: left;
 }
 
+body.cb-public table.t tr:last-child td {
+  border-bottom: 0;
+}
+
 body.cb-public table.t th {
   color: var(--ink-muted);
-  font-size: 12.5px;
+  font-size: 12px;
+  letter-spacing: .04em;
   text-transform: uppercase;
 }
 
@@ -2550,8 +3125,31 @@ body.cb-public .modal-bg .modal .btn:hover {
     grid-template-columns: 1fr;
   }
 
+  body.cb-public .cb-sub-hero-grid,
+  body.cb-public .cb-sub-hero-top,
+  body.cb-public .cb-mission-split,
+  body.cb-public .cb-faq-layout,
+  body.cb-public .cb-split-showcase,
   body.cb-public .rentals-layout {
     grid-template-columns: 1fr;
+  }
+
+  body.cb-public .cb-sub-hero-mosaic {
+    display: none;
+  }
+
+  body.cb-public .cb-mission-visual,
+  body.cb-public .cb-faq-sidebar,
+  body.cb-public .rentals-map-wrap {
+    position: static;
+  }
+
+  body.cb-public .rentals-filter-card .search {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  body.cb-public .rentals-reset-btn {
+    grid-column: 1 / -1;
   }
 
   body.cb-public #map {
@@ -2559,8 +3157,9 @@ body.cb-public .modal-bg .modal .btn:hover {
     height: 360px;
   }
 
-  body.cb-public .timeline {
-    grid-template-columns: 1fr;
+  body.cb-public .timeline,
+  body.cb-public .cb-tips-grid {
+    grid-template-columns: repeat(2, 1fr);
     gap: 14px;
   }
 }
@@ -2770,8 +3369,34 @@ body.cb-public .modal-bg .modal .btn:hover {
 
   .booking-grid,
   .detail-amenities-grid,
-  body.cb-public .rentals-grid {
+  body.cb-public .rentals-grid,
+  body.cb-public .rentals-filter-card .search,
+  body.cb-public .timeline,
+  body.cb-public .cb-tips-grid {
     grid-template-columns: 1fr;
+  }
+
+  body.cb-public .page-head,
+  body.cb-public .hero.hero-sm {
+    padding: 28px 18px 28px;
+  }
+
+  body.cb-public .section {
+    padding: 34px 18px;
+  }
+
+  body.cb-public .rentals-shell {
+    padding: 24px 18px 44px;
+  }
+
+  body.cb-public .checks {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.cb-public .checks-amenity {
+    min-width: 0;
+    width: 100%;
   }
 
   body.cb-public .timeline .t-step {

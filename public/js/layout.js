@@ -176,7 +176,6 @@
     </header>
     <div class="cb-mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
       ${NAV_ITEMS.map((item) => `<a${isActive(item) ? ' class="active" aria-current="page"' : ''} href="${item.href}">${esc(item.label)}</a>`).join('')}
-      <a href="/owner.html">Host Portal</a>
       <button type="button" class="cb-drawer-btn" id="drawerAuthBtn">Log in / Sign up</button>
     </div>`;
 

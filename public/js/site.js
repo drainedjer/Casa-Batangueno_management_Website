@@ -1202,11 +1202,113 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// ---------------- Rentals Hero Mosaic 5-Photo Crossfade ----------------
+function initRentalsMosaicFade() {
+  const mosaic = $('.cb-sub-hero-mosaic');
+  if (!mosaic) return;
+
+  const configs = [
+    {
+      selector: '.cb-mosaic-frame--main',
+      sources: ['/images/APT-04.png', '/images/APT-05.png', '/images/APT-01.png', '/images/APT-02.png', '/images/APT-03.png'],
+      alts: [
+        'Apartment exterior in Alangilan',
+        'Residential rental building in Alangilan',
+        'Urban apartment on Neptune St., Alangilan',
+        'Student dormitory in Golden Country Homes',
+        'Modern studio building along Alangilan Highway',
+      ],
+    },
+    {
+      selector: '.cb-mosaic-frame--inset',
+      sources: ['/images/Room-04.png', '/images/Room-05.png', '/images/Room-01.png', '/images/Room-02.png', '/images/Room-03.png'],
+      alts: [
+        'Furnished rental interior',
+        'Clean boarding room interior',
+        'Neptune St. apartment interior',
+        'Golden Country Homes dormitory room',
+        'Alangilan studio unit interior',
+      ],
+    },
+  ];
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  configs.forEach(({ selector, sources, alts }) => {
+    const frame = $(selector, mosaic);
+    if (!frame) return;
+    let activeImg = $('img', frame);
+    if (!activeImg) return;
+
+    sources.forEach((src) => {
+      const pre = new Image();
+      pre.src = src;
+    });
+
+    activeImg.style.zIndex = '2';
+
+    let backImg = document.createElement('img');
+    backImg.alt = alts[1];
+    backImg.referrerPolicy = 'no-referrer';
+    backImg.src = sources[1];
+    backImg.className = 'is-entering';
+    backImg.style.zIndex = '1';
+    frame.appendChild(backImg);
+
+    let idx = 0;
+    let swapping = false;
+
+    setInterval(async () => {
+      if (swapping || document.hidden) return;
+      idx = (idx + 1) % sources.length;
+      const nextSrc = sources[idx];
+      const nextAlt = alts[idx];
+
+      if (reducedMotion) {
+        activeImg.src = nextSrc;
+        activeImg.alt = nextAlt;
+        return;
+      }
+
+      swapping = true;
+      backImg.style.transition = 'none';
+      backImg.classList.remove('is-zoomed');
+      backImg.classList.add('is-entering');
+      backImg.style.zIndex = '3';
+      backImg.src = nextSrc;
+      backImg.alt = nextAlt;
+      if (typeof backImg.decode === 'function') {
+        try { await backImg.decode(); } catch {}
+      }
+      void backImg.offsetWidth;
+      backImg.style.transition = '';
+
+      requestAnimationFrame(() => {
+        backImg.classList.remove('is-entering');
+        backImg.classList.add('is-zoomed');
+      });
+
+      setTimeout(() => {
+        backImg.style.zIndex = '2';
+        activeImg.style.transition = 'none';
+        activeImg.style.zIndex = '1';
+        activeImg.classList.remove('is-zoomed');
+        activeImg.classList.add('is-entering');
+        void activeImg.offsetWidth;
+        activeImg.style.transition = '';
+        [activeImg, backImg] = [backImg, activeImg];
+        swapping = false;
+      }, 1250);
+    }, 3000);
+  });
+}
+
 // ---------------- Boot ----------------
 (async function start() {
   generateVolumetricClouds();
   initHeroCinema();
   initHeroSearch();
+  initRentalsMosaicFade();
 
   if ($('#map')) initMap();
 
