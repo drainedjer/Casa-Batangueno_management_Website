@@ -11,7 +11,15 @@ const canDelete = () => user && user.role !== 'staff';
 const canManageProperty = () => user && user.role !== 'staff';
 const showErr = (err) => { if (!err?.handled) toast(err.message, true); };
 
-function onSessionExpired() { localStorage.removeItem(TOKEN_KEY); user = null; showLogin('Session expired. Please log in again.'); }
+function redirectToSite() {
+  location.replace('/');
+}
+
+function onSessionExpired() {
+  localStorage.removeItem(TOKEN_KEY);
+  user = null;
+  redirectToSite();
+}
 
 // ---------- lookups ----------
 const find = (list, id) => (D[list] || []).find((x) => x.id === Number(id));
@@ -19,45 +27,6 @@ const propName = (id) => (find('properties', id) || {}).name || '—';
 const tenantName = (id) => (find('tenants', id) || {}).fullName || '—';
 const roomLabel = (id) => { const r = find('rooms', id); return r ? `${r.roomNumber} (${propName(r.propertyId)})` : '—'; };
 const opts = (list, label) => () => D[list].map((x) => [x.id, label(x)]);
-
-// ---------- login ----------
-function showLogin(msg = '') {
-  app.innerHTML = `<div class="login-wrap"><form class="login" id="loginForm">
-    <a class="logo" href="/" style="display:block;margin-bottom:6px">Casa<span>Batangueño</span></a>
-    <h2>Staff · Owner · Admin Portal</h2><p class="muted">${esc(msg) || 'Sign in to manage rentals, tenants, billing, and reports.'}</p>
-    ${googleLoginButtonHtml('Sign in with Google')}
-    <div class="auth-divider"><span>or</span></div>
-    <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="username"></div>
-    <div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div>
-    <button class="btn" style="width:100%;justify-content:center">Log in</button>
-    <p style="text-align:center;margin:14px 0 0"><a href="/">← Back to public site</a> · <a href="/login.html?tab=register">Create customer account</a></p></form></div>`;
-  bindGoogleLogin(app, async (r) => {
-    if (r.user.role === 'customer') {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.setItem(CUSTOMER_TOKEN_KEY, r.token);
-      location.href = '/customer.html';
-      return;
-    }
-    localStorage.removeItem(CUSTOMER_TOKEN_KEY);
-    localStorage.setItem(TOKEN_KEY, r.token);
-    user = r.user;
-    await startShell();
-  });
-  $('#loginForm').onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const r = await api('/auth/login', { method: 'POST', body: Object.fromEntries(new FormData(e.target)), tokenKey: null });
-      if (r.user.role === 'customer') {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.setItem(CUSTOMER_TOKEN_KEY, r.token);
-        location.href = '/customer.html';
-        return;
-      }
-      localStorage.removeItem(CUSTOMER_TOKEN_KEY);
-      localStorage.setItem(TOKEN_KEY, r.token); user = r.user; await startShell();
-    } catch (err) { showErr(err); }
-  };
-}
 
 // ---------- shell ----------
 const NAV_GROUPS = [
@@ -206,7 +175,12 @@ async function startShell() {
     if (bd) bd.classList.toggle('open', open);
   };
   $('#sideBackdrop').onclick = closeSide;
-  $('#logout').onclick = () => { localStorage.removeItem(TOKEN_KEY); user = null; showLogin('You have been logged out.'); };
+  $('#logout').onclick = async () => {
+    localStorage.removeItem(TOKEN_KEY);
+    if (typeof firebaseSignOut === 'function') await firebaseSignOut();
+    user = null;
+    redirectToSite();
+  };
   if (!gliderResizeBound) {
     gliderResizeBound = true;
     window.addEventListener('resize', () => positionSideGlider(false), { passive: true });
@@ -744,6 +718,17 @@ function exportExcel(r) {
 
 // ---------- boot ----------
 (async function boot() {
-  if (!localStorage.getItem(TOKEN_KEY)) return showLogin();
-  try { user = await api('/auth/me'); await startShell(); } catch { showLogin(); }
+  if (!localStorage.getItem(TOKEN_KEY)) return redirectToSite();
+  try {
+    const me = await api('/auth/me');
+    if (!me || me.role === 'customer') {
+      localStorage.removeItem(TOKEN_KEY);
+      return redirectToSite();
+    }
+    user = me;
+    await startShell();
+  } catch {
+    localStorage.removeItem(TOKEN_KEY);
+    redirectToSite();
+  }
 })();

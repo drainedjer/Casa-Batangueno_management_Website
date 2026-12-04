@@ -376,32 +376,5 @@
     </footer>`;
   }
 
-  // Custom dot cursor for fine-pointer desktops (with ?rec recording mode support)
-  const cursorEl = document.getElementById('cbCursor');
-  if (cursorEl && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    if (new URLSearchParams(location.search).has('rec')) {
-      document.body.classList.add('cb-rec');
-    }
-    document.body.classList.add('cb-cursor-active');
-    let cx = -100, cy = -100, rafPending = false;
-    const renderCursor = () => {
-      rafPending = false;
-      cursorEl.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-    };
-    document.addEventListener('mousemove', (e) => {
-      cx = e.clientX;
-      cy = e.clientY;
-      cursorEl.classList.add('is-visible');
-      const over = e.target && e.target.closest && e.target.closest('a,button,input,select,textarea,label,[role="button"],.stay-card,.rail-thumb,.search-field,.detail-thumb,.cal-day,.type-opt,.stepper-btn,.see-all-pill');
-      cursorEl.classList.toggle('is-hover', !!over);
-      if (!rafPending) {
-        rafPending = true;
-        requestAnimationFrame(renderCursor);
-      }
-    }, { passive: true });
-    document.addEventListener('mousedown', () => cursorEl.classList.add('is-down'));
-    document.addEventListener('mouseup', () => cursorEl.classList.remove('is-down'));
-    document.addEventListener('mouseleave', () => cursorEl.classList.remove('is-visible'));
-  }
 })();
 
