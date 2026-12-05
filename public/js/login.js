@@ -1,8 +1,18 @@
 /* login.js - unified login for Customer, Staff, Owner, and Admin + Gmail customer registration */
 const app = $('#app');
-let authMode = new URLSearchParams(location.search).get('tab') === 'register' ? 'register' : 'login';
+const _tabParam = new URLSearchParams(location.search).get('tab');
+const _initAuthDraft = readStore(AUTH_DRAFT_KEY, {});
+let authMode = (_tabParam === 'register' || _tabParam === 'login')
+  ? _tabParam
+  : (_initAuthDraft.mode === 'register' ? 'register' : 'login');
+
+function saveAuthDraft(patch) {
+  const prev = readStore(AUTH_DRAFT_KEY, {});
+  writeStore(AUTH_DRAFT_KEY, { ...prev, ...patch });
+}
 
 function routeByRole(token, user) {
+  saveAuthDraft({ mode: 'login', loginEmail: user?.email || '', fullName: '', registerEmail: '', phone: '' });
   if (user.role === 'customer') {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
@@ -16,6 +26,8 @@ function routeByRole(token, user) {
 
 function renderAuth(mode = authMode, msg = '') {
   authMode = mode;
+  saveAuthDraft({ mode: authMode });
+  const draft = readStore(AUTH_DRAFT_KEY, {});
   const isReg = authMode === 'register';
   app.innerHTML = `<div class="login-wrap"><div class="login">
     <a class="logo" href="/" style="display:block;margin-bottom:6px">Casa<span>Batangueño</span></a>
@@ -29,15 +41,15 @@ function renderAuth(mode = authMode, msg = '') {
     <div class="auth-divider"><span>or</span></div>
     ${isReg ? `
     <form id="registerForm">
-      <div class="field"><label>Full name</label><input name="fullName" placeholder="Juan A. Decastro" required autocomplete="name"></div>
-      <div class="field"><label>Email address</label><input name="email" type="email" placeholder="@gmail.com" pattern=".+@gmail\\.com$" title="Please use a @gmail.com email address" required autocomplete="email"></div>
-      <div class="field"><label>Phone (optional)</label><div class="phone-wrap"><span class="phone-prefix">+63</span><input name="phone" type="tel" inputmode="numeric" maxlength="12" placeholder="9** *** ****" autocomplete="tel-national"></div></div>
+      <div class="field"><label>Full name</label><input name="fullName" value="${esc(draft.fullName || '')}" placeholder="Juan A. Decastro" required autocomplete="name"></div>
+      <div class="field"><label>Email address</label><input name="email" type="email" value="${esc(draft.registerEmail || '')}" placeholder="@gmail.com" pattern=".+@gmail\\.com$" title="Please use a @gmail.com email address" required autocomplete="email"></div>
+      <div class="field"><label>Phone (optional)</label><div class="phone-wrap"><span class="phone-prefix">+63</span><input name="phone" type="tel" inputmode="numeric" maxlength="12" value="${esc(draft.phone || '')}" placeholder="9** *** ****" autocomplete="tel-national"></div></div>
       <div class="field"><label>Password</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div>
       <div class="field"><label>Confirm password</label><input name="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div>
       <button class="btn" style="width:100%;justify-content:center">Create account</button>
     </form>` : `
     <form id="loginForm">
-      <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="username"></div>
+      <div class="field"><label>Email</label><input name="email" type="email" value="${esc(draft.loginEmail || '')}" required autocomplete="username"></div>
       <div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div>
       <button class="btn" style="width:100%;justify-content:center">Log in</button>
       <details class="demo-box">
@@ -76,17 +88,26 @@ function renderAuth(mode = authMode, msg = '') {
   bindGoogleLogin(app, (r) => routeByRole(r.token, r.user));
 
   if (!isReg) {
+    const loginEmailInput = $('#loginForm [name=email]');
+    if (loginEmailInput) {
+      loginEmailInput.addEventListener('input', () => {
+        saveAuthDraft({ loginEmail: loginEmailInput.value });
+      });
+    }
     $$('[data-fill]').forEach((b) => (b.onclick = () => {
       const [e, p] = b.dataset.fill.split('|');
       $('[name=email]').value = e;
       $('[name=password]').value = p;
+      saveAuthDraft({ loginEmail: e });
     }));
     $('#loginForm').onsubmit = async (e) => {
       e.preventDefault();
       try {
+        const body = Object.fromEntries(new FormData(e.target));
+        saveAuthDraft({ loginEmail: String(body.email || '').trim() });
         const r = await api('/auth/login', {
           method: 'POST',
-          body: Object.fromEntries(new FormData(e.target)),
+          body,
           tokenKey: null,
         });
         routeByRole(r.token, r.user);
@@ -95,7 +116,16 @@ function renderAuth(mode = authMode, msg = '') {
       }
     };
   } else {
+    const regForm = $('#registerForm');
     const phoneInput = $('#registerForm [name=phone]');
+    const persistReg = () => {
+      if (!regForm) return;
+      saveAuthDraft({
+        fullName: regForm.elements.fullName?.value || '',
+        registerEmail: regForm.elements.email?.value || '',
+        phone: regForm.elements.phone?.value || '',
+      });
+    };
     if (phoneInput) {
       phoneInput.addEventListener('input', () => {
         let d = phoneInput.value.replace(/\D/g, '');
@@ -104,9 +134,11 @@ function renderAuth(mode = authMode, msg = '') {
         d = d.slice(0, 10);
         const parts = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 10)].filter(Boolean);
         phoneInput.value = parts.join(' ');
+        persistReg();
       });
     }
-    $('#registerForm').onsubmit = async (e) => {
+    if (regForm) regForm.addEventListener('input', persistReg);
+    regForm.onsubmit = async (e) => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.target));
       const email = String(body.email || '').trim().toLowerCase();
