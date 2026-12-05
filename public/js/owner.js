@@ -2,8 +2,9 @@
    Each management page is described by a small config object (CFG) so the same
    table/form code is reused. */
 const app = $('#app');
-let user = null, D = {}, section = 'dashboard', charts = [];
-let rangeState = { range: 'year', start: '', end: '' };
+const OWNER_OPEN_FORM_SESSION_KEY = 'CasaBatangueño_owner_open_form';
+let user = null, D = {}, section = readStore(OWNER_SECTION_KEY, 'dashboard') || 'dashboard', charts = [];
+let rangeState = readStore(OWNER_RANGE_KEY, { range: 'year', start: '', end: '' }) || { range: 'year', start: '', end: '' };
 const TYPES = ['Apartment', 'Dormitory', 'Boarding House', 'Studio Unit', 'Shared Room', 'Private Room'];
 const METHODS = ['Cash', 'GCash', 'Maya', 'Bank Transfer', 'Other'];
 const CATEGORIES = ['Electricity', 'Water', 'Internet', 'Maintenance', 'Repairs', 'Cleaning', 'Supplies', 'Employee Salary', 'Taxes', 'Other Expenses'];
@@ -177,6 +178,7 @@ async function startShell() {
   $('#sideBackdrop').onclick = closeSide;
   $('#logout').onclick = async () => {
     localStorage.removeItem(TOKEN_KEY);
+    writeSession(OWNER_OPEN_FORM_SESSION_KEY, null);
     if (typeof firebaseSignOut === 'function') await firebaseSignOut();
     user = null;
     redirectToSite();
@@ -185,16 +187,23 @@ async function startShell() {
     gliderResizeBound = true;
     window.addEventListener('resize', () => positionSideGlider(false), { passive: true });
   }
+  const allowedNav = NAV.find((n) => n[0] === section && navAllowed(n));
+  if (!allowedNav) section = 'dashboard';
   updateShellMeta();
   go(section, false);
   requestAnimationFrame(() => positionSideGlider(false));
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => positionSideGlider(false));
   }
+  const reopenedFormKey = readSession(OWNER_OPEN_FORM_SESSION_KEY, null);
+  if (reopenedFormKey && CFG[reopenedFormKey]) {
+    openForm(CFG[reopenedFormKey]);
+  }
 }
 
 function go(name, animateGlider = true) {
   section = name;
+  writeStore(OWNER_SECTION_KEY, name);
   charts.forEach((c) => c.destroy()); charts = [];
   $$('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === name));
   positionSideGlider(animateGlider);
@@ -207,7 +216,7 @@ function go(name, animateGlider = true) {
 async function refresh() { await loadAll(); updateShellMeta(); go(section); }
 
 // ---------- generic table + form ----------
-const tableState = {};
+const tableState = readStore(OWNER_TABLE_KEY, {}) || {};
 function moduleSummaryHtml(key) {
   if (key === 'properties') {
     const props = D.properties || [];
@@ -256,8 +265,8 @@ function renderTable(view, cfg) {
       .map((a) => `<button class="btn sm ${a.cls || 'ghost'}" data-act="${a.key}" data-id="${r.id}">${a.label}</button>`).join('')}</td></tr>`).join('')
       || `<tr><td colspan="${cfg.cols.length + 1}" class="empty">Nothing here yet.</td></tr>`}</tbody></table></div>`;
   const q = $('#q', view);
-  q.oninput = () => { st.q = q.value; const pos = q.selectionStart; renderTable(view, cfg); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
-  $$('[data-filter]', view).forEach((s) => (s.onchange = () => { st.f[s.dataset.filter] = s.value; renderTable(view, cfg); }));
+  q.oninput = () => { st.q = q.value; writeStore(OWNER_TABLE_KEY, tableState); const pos = q.selectionStart; renderTable(view, cfg); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  $$('[data-filter]', view).forEach((s) => (s.onchange = () => { st.f[s.dataset.filter] = s.value; writeStore(OWNER_TABLE_KEY, tableState); renderTable(view, cfg); }));
   if (allowAdd && $('#add', view)) $('#add', view).onclick = () => openForm(cfg);
   view.onclick = (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -268,7 +277,15 @@ function renderTable(view, cfg) {
 
 function openForm(cfg, row = null) {
   const fields = cfg.fields.filter((f) => !(row && f.createOnly));
-  const val = (f) => { const v = row ? (f.get ? f.get(row) : row[f.name]) : f.def; return v ?? ''; };
+  const draftKey = `${OWNER_FORM_DRAFT_KEY}_${cfg.key}`;
+  const draft = !row ? (readStore(draftKey, {}) || {}) : {};
+  const val = (f) => {
+    if (!row && f.type !== 'password' && Object.prototype.hasOwnProperty.call(draft, f.name)) {
+      return draft[f.name] ?? '';
+    }
+    const v = row ? (f.get ? f.get(row) : row[f.name]) : f.def;
+    return v ?? '';
+  };
   const input = (f) => {
     const v = val(f), req = f.required ? 'required' : '';
     if (f.type === 'select') return `<select name="${f.name}" ${req}><option value="">Select…</option>${(f.options ? f.options() : f.list.map((x) => [x, x])).map(([o, l]) =>
@@ -280,12 +297,36 @@ function openForm(cfg, row = null) {
   const m = openModal(`<div class="modal-head"><h2>${row ? 'Edit' : 'Add'} ${cfg.single}</h2><button class="x" data-close>×</button></div>
     <form id="crud"><div class="grid2">${fields.map((f) => `<div class="field" ${f.full ? 'style="grid-column:1/-1"' : ''}><label>${f.label}${f.required ? ' *' : ''}</label>${input(f)}</div>`).join('')}</div>
     <button class="btn">Save</button> <button type="button" class="btn ghost" data-close>Cancel</button></form>`);
+
+  if (!row) {
+    writeSession(OWNER_OPEN_FORM_SESSION_KEY, cfg.key);
+    const clearFormSession = () => writeSession(OWNER_OPEN_FORM_SESSION_KEY, null);
+    m.addEventListener('mousedown', (e) => { if (e.target === m) clearFormSession(); });
+    m.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) { clearFormSession(); writeStore(draftKey, null); } });
+    const crudForm = $('#crud', m);
+    const saveDraft = () => {
+      const next = {};
+      fields.forEach((f) => {
+        if (f.type === 'password') return;
+        const el = crudForm.elements[f.name];
+        if (el) next[f.name] = f.type === 'checkbox' ? el.checked : el.value;
+      });
+      writeStore(draftKey, next);
+    };
+    crudForm.addEventListener('input', saveDraft);
+    crudForm.addEventListener('change', saveDraft);
+  }
+
   $('#crud', m).onsubmit = async (e) => {
     e.preventDefault();
     const body = {};
     fields.forEach((f) => { const el = e.target.elements[f.name]; body[f.name] = f.type === 'checkbox' ? el.checked : el.value; });
     try {
       await api(`/${cfg.key}${row ? '/' + row.id : ''}`, { method: row ? 'PUT' : 'POST', body });
+      if (!row) {
+        writeSession(OWNER_OPEN_FORM_SESSION_KEY, null);
+        writeStore(draftKey, null);
+      }
       m.remove(); toast(cfg.single + ' saved.'); await refresh();
     } catch (err) { showErr(err); }
   };
@@ -445,7 +486,12 @@ function rangeBar() {
     <input type="date" id="rs" value="${r.start}" ${r.range === 'custom' ? '' : 'hidden'}><input type="date" id="re" value="${r.end}" ${r.range === 'custom' ? '' : 'hidden'}></div>`;
 }
 function bindRange(onChange) {
-  const apply = () => { rangeState = { range: $('#rg').value, start: $('#rs').value, end: $('#re').value }; if (rangeState.range !== 'custom' || (rangeState.start && rangeState.end)) onChange(); else { $('#rs').hidden = $('#re').hidden = false; } };
+  const apply = () => {
+    rangeState = { range: $('#rg').value, start: $('#rs').value, end: $('#re').value };
+    writeStore(OWNER_RANGE_KEY, rangeState);
+    if (rangeState.range !== 'custom' || (rangeState.start && rangeState.end)) onChange();
+    else { $('#rs').hidden = $('#re').hidden = false; }
+  };
   $('#rg').onchange = apply; $('#rs').onchange = apply; $('#re').onchange = apply;
 }
 const rangeQuery = () => `range=${rangeState.range}&start=${rangeState.start}&end=${rangeState.end}`;
@@ -717,6 +763,19 @@ function exportExcel(r) {
 }
 
 // ---------- boot ----------
+let lastOwnerSync = 0;
+async function syncOwnerOnFocus() {
+  if (!user || document.visibilityState === 'hidden') return;
+  if (Date.now() - lastOwnerSync < 4000) return;
+  if (document.querySelector('.modal-back')) return;
+  const active = document.activeElement;
+  if (active && active.closest('#view') && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) return;
+  lastOwnerSync = Date.now();
+  try {
+    await refresh();
+  } catch {}
+}
+
 (async function boot() {
   if (!localStorage.getItem(TOKEN_KEY)) return redirectToSite();
   try {
@@ -726,7 +785,10 @@ function exportExcel(r) {
       return redirectToSite();
     }
     user = me;
+    lastOwnerSync = Date.now();
     await startShell();
+    document.addEventListener('visibilitychange', syncOwnerOnFocus);
+    window.addEventListener('focus', syncOwnerOnFocus);
   } catch {
     localStorage.removeItem(TOKEN_KEY);
     redirectToSite();
