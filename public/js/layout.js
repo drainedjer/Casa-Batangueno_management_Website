@@ -9,7 +9,16 @@
   const path = location.pathname || '/';
   const isActive = (item) => item.match.includes(path);
 
+  const AUTH_MODAL_SESSION_KEY = 'CasaBatangueño_auth_modal_' + path;
+
+  function saveAuthDraft(patch) {
+    const prev = readStore(AUTH_DRAFT_KEY, {});
+    writeStore(AUTH_DRAFT_KEY, { ...prev, ...patch });
+  }
+
   function routeByRole(token, user) {
+    writeSession(AUTH_MODAL_SESSION_KEY, null);
+    saveAuthDraft({ mode: 'login', loginEmail: user?.email || '', fullName: '', registerEmail: '', phone: '' });
     if (user.role === 'customer') {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.setItem(CUSTOMER_TOKEN_KEY, token);
@@ -24,8 +33,14 @@
   function openAuthModal(initialMode = 'login') {
     const m = openModal('', true);
     let mode = initialMode;
+    const clearModalSession = () => writeSession(AUTH_MODAL_SESSION_KEY, null);
+    m.addEventListener('mousedown', (e) => { if (e.target === m) clearModalSession(); });
+    m.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) clearModalSession(); });
 
     const render = (msg = '') => {
+      writeSession(AUTH_MODAL_SESSION_KEY, mode);
+      saveAuthDraft({ mode });
+      const draft = readStore(AUTH_DRAFT_KEY, {});
       const isReg = mode === 'register';
       $('.modal', m).innerHTML = `
         <div class="modal-head">
@@ -42,15 +57,15 @@
         <div class="auth-divider"><span>or</span></div>
         ${isReg ? `
         <form id="registerForm">
-          <div class="field"><label>Full name</label><input name="fullName" placeholder="Juan A. Decastro" required autocomplete="name"></div>
-          <div class="field"><label>Email address</label><input name="email" type="email" placeholder="example@gmail.com" pattern=".+@gmail\\.com$" title="Please use a @gmail.com email address" required autocomplete="email"></div>
-          <div class="field"><label>Phone (optional)</label><div class="phone-wrap"><span class="phone-prefix">+63</span><input name="phone" type="tel" inputmode="numeric" maxlength="12" placeholder="9** *** ****" autocomplete="tel-national"></div></div>
+          <div class="field"><label>Full name</label><input name="fullName" value="${esc(draft.fullName || '')}" placeholder="Juan A. Decastro" required autocomplete="name"></div>
+          <div class="field"><label>Email address</label><input name="email" type="email" value="${esc(draft.registerEmail || '')}" placeholder="example@gmail.com" pattern=".+@gmail\\.com$" title="Please use a @gmail.com email address" required autocomplete="email"></div>
+          <div class="field"><label>Phone (optional)</label><div class="phone-wrap"><span class="phone-prefix">+63</span><input name="phone" type="tel" inputmode="numeric" maxlength="12" value="${esc(draft.phone || '')}" placeholder="9** *** ****" autocomplete="tel-national"></div></div>
           <div class="field"><label>Password</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div>
           <div class="field"><label>Confirm password</label><input name="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div>
           <button class="btn" style="width:100%;justify-content:center">Create account</button>
         </form>` : `
         <form id="loginForm">
-          <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="username"></div>
+          <div class="field"><label>Email</label><input name="email" type="email" value="${esc(draft.loginEmail || '')}" required autocomplete="username"></div>
           <div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div>
           <button class="btn" style="width:100%;justify-content:center">Log in</button>
         </form>`}`;
@@ -66,12 +81,20 @@
       });
 
       if (!isReg) {
+        const loginEmailInput = $('#loginForm [name=email]', m);
+        if (loginEmailInput) {
+          loginEmailInput.addEventListener('input', () => {
+            saveAuthDraft({ loginEmail: loginEmailInput.value });
+          });
+        }
         $('#loginForm', m).onsubmit = async (e) => {
           e.preventDefault();
           try {
+            const body = Object.fromEntries(new FormData(e.target));
+            saveAuthDraft({ loginEmail: String(body.email || '').trim() });
             const r = await api('/auth/login', {
               method: 'POST',
-              body: Object.fromEntries(new FormData(e.target)),
+              body,
               tokenKey: null,
             });
             m.remove();
@@ -81,7 +104,16 @@
           }
         };
       } else {
+        const regForm = $('#registerForm', m);
         const phoneInput = $('#registerForm [name=phone]', m);
+        const persistReg = () => {
+          if (!regForm) return;
+          saveAuthDraft({
+            fullName: regForm.elements.fullName?.value || '',
+            registerEmail: regForm.elements.email?.value || '',
+            phone: regForm.elements.phone?.value || '',
+          });
+        };
         if (phoneInput) {
           phoneInput.addEventListener('input', () => {
             let d = phoneInput.value.replace(/\D/g, '');
@@ -90,9 +122,11 @@
             d = d.slice(0, 10);
             const parts = [d.slice(0, 3), d.slice(3, 6), d.slice(6, 10)].filter(Boolean);
             phoneInput.value = parts.join(' ');
+            persistReg();
           });
         }
-        $('#registerForm', m).onsubmit = async (e) => {
+        if (regForm) regForm.addEventListener('input', persistReg);
+        regForm.onsubmit = async (e) => {
           e.preventDefault();
           const body = Object.fromEntries(new FormData(e.target));
           const email = String(body.email || '').trim().toLowerCase();
@@ -125,6 +159,7 @@
 
     const onKey = (e) => {
       if (e.key === 'Escape') {
+        clearModalSession();
         m.remove();
         document.removeEventListener('keydown', onKey);
       }
@@ -353,8 +388,22 @@
 
     if (!hasToken) {
       renderNavAuth(null);
+      const savedModalMode = readSession(AUTH_MODAL_SESSION_KEY, null);
+      if (savedModalMode === 'login' || savedModalMode === 'register') {
+        openAuthModal(savedModalMode);
+      }
     } else {
-      resolveCurrentUser().then((u) => renderNavAuth(u));
+      resolveCurrentUser().then((u) => {
+        renderNavAuth(u);
+        if (!u) {
+          const savedModalMode = readSession(AUTH_MODAL_SESSION_KEY, null);
+          if (savedModalMode === 'login' || savedModalMode === 'register') {
+            openAuthModal(savedModalMode);
+          }
+        } else {
+          writeSession(AUTH_MODAL_SESSION_KEY, null);
+        }
+      });
     }
   }
 
@@ -377,3 +426,4 @@
   }
 
 })();
+
