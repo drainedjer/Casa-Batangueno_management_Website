@@ -22,34 +22,16 @@ const SLIDE_CAPTIONS = [
 ];
 
 // Search state shared between hero search bar and detail application form
-const OPEN_PROPERTY_SESSION_KEY = 'CasaBatangueño_open_property_' + location.pathname;
-const _savedSearch = readStore(SEARCH_DRAFT_KEY, {}) || {};
 const searchState = {
-  q: typeof _savedSearch.q === 'string' ? _savedSearch.q : '',
-  type: typeof _savedSearch.type === 'string' ? _savedSearch.type : '',
-  onlyAvailable: !!_savedSearch.onlyAvailable,
-  moveInDate: typeof _savedSearch.moveInDate === 'string' ? _savedSearch.moveInDate : '',
-  minPrice: typeof _savedSearch.minPrice === 'string' ? _savedSearch.minPrice : '',
-  maxPrice: typeof _savedSearch.maxPrice === 'string' ? _savedSearch.maxPrice : '',
-  occupants: Number(_savedSearch.occupants) > 0 ? Math.min(10, Number(_savedSearch.occupants)) : 1,
-  occupantsSet: !!_savedSearch.occupantsSet,
-  amenity: typeof _savedSearch.amenity === 'string' ? _savedSearch.amenity : '',
+  q: '',
+  type: '',
+  onlyAvailable: false,
+  moveInDate: '',
+  minPrice: '',
+  maxPrice: '',
+  occupants: 1,
+  occupantsSet: false,
 };
-
-function saveSearchState(patch = {}) {
-  Object.assign(searchState, patch);
-  writeStore(SEARCH_DRAFT_KEY, {
-    q: searchState.q,
-    type: searchState.type,
-    onlyAvailable: searchState.onlyAvailable,
-    moveInDate: searchState.moveInDate,
-    minPrice: searchState.minPrice,
-    maxPrice: searchState.maxPrice,
-    occupants: searchState.occupants,
-    occupantsSet: searchState.occupantsSet,
-    amenity: searchState.amenity,
-  });
-}
 
 function getFavs() {
   try {
@@ -533,13 +515,6 @@ function initHeroSearch() {
 
   let calYear = 2026;
   let calMonth = 11; // 0-indexed (11 = December)
-  if (searchState.moveInDate && /^\d{4}-\d{2}-\d{2}$/.test(searchState.moveInDate)) {
-    const [sy, sm] = searchState.moveInDate.split('-').map(Number);
-    if (sy && sm) {
-      calYear = sy;
-      calMonth = sm - 1;
-    }
-  }
 
   function setActiveField(name) {
     fields.forEach((f) => {
@@ -574,22 +549,12 @@ function initHeroSearch() {
   pops.forEach((p) => p.addEventListener('click', (e) => e.stopPropagation()));
   document.addEventListener('click', closeAllPopovers);
 
-  // Restore saved hero search inputs
-  if (qInput && searchState.q) qInput.value = searchState.q;
-  if (typeSub) typeSub.textContent = searchState.type || 'Any type';
-  $$('.type-opt', form).forEach((b) => {
-    b.classList.toggle('is-selected', (b.dataset.type || '') === searchState.type);
-  });
-  if (onlyAvailEl) onlyAvailEl.checked = !!searchState.onlyAvailable;
-  if (minPriceEl && searchState.minPrice) minPriceEl.value = searchState.minPrice;
-  if (maxPriceEl && searchState.maxPrice) maxPriceEl.value = searchState.maxPrice;
-
   // Type selection
   $$('.type-opt', form).forEach((btn) => {
     btn.addEventListener('click', () => {
       $$('.type-opt', form).forEach((b) => b.classList.remove('is-selected'));
       btn.classList.add('is-selected');
-      saveSearchState({ type: btn.dataset.type || '' });
+      searchState.type = btn.dataset.type || '';
       if (typeSub) typeSub.textContent = searchState.type || 'Any type';
       loadFeatured();
     });
@@ -597,7 +562,7 @@ function initHeroSearch() {
 
   if (onlyAvailEl) {
     onlyAvailEl.addEventListener('change', () => {
-      saveSearchState({ onlyAvailable: onlyAvailEl.checked });
+      searchState.onlyAvailable = onlyAvailEl.checked;
       loadFeatured();
     });
   }
@@ -606,10 +571,6 @@ function initHeroSearch() {
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const todayIso = new Date().toISOString().slice(0, 10);
-  if (searchState.moveInDate && moveInSub) {
-    const [y, m, d] = searchState.moveInDate.split('-').map(Number);
-    if (y && m && d) moveInSub.textContent = `${SHORT_MONTHS[m - 1]} ${d}, ${y}`;
-  }
 
   function renderCalendar() {
     const grid = $('#calGrid');
@@ -639,7 +600,7 @@ function initHeroSearch() {
 
     $$('.cal-day', grid).forEach((dBtn) => {
       dBtn.addEventListener('click', () => {
-        saveSearchState({ moveInDate: dBtn.dataset.date });
+        searchState.moveInDate = dBtn.dataset.date;
         const [y, m, d] = searchState.moveInDate.split('-').map(Number);
         if (moveInSub) moveInSub.textContent = `${SHORT_MONTHS[m - 1]} ${d}, ${y}`;
         renderCalendar();
@@ -666,10 +627,10 @@ function initHeroSearch() {
   renderCalendar();
 
   if (minPriceEl) {
-    minPriceEl.addEventListener('input', () => { saveSearchState({ minPrice: minPriceEl.value.trim() }); });
+    minPriceEl.addEventListener('input', () => { searchState.minPrice = minPriceEl.value.trim(); });
   }
   if (maxPriceEl) {
-    maxPriceEl.addEventListener('input', () => { saveSearchState({ maxPrice: maxPriceEl.value.trim() }); });
+    maxPriceEl.addEventListener('input', () => { searchState.maxPrice = maxPriceEl.value.trim(); });
   }
 
   // Occupants stepper
@@ -686,7 +647,8 @@ function initHeroSearch() {
   if (occMinus) {
     occMinus.addEventListener('click', () => {
       if (searchState.occupants > 1) {
-        saveSearchState({ occupants: searchState.occupants - 1, occupantsSet: true });
+        searchState.occupants--;
+        searchState.occupantsSet = true;
         updateOccupantsUI();
         loadFeatured();
       }
@@ -695,7 +657,8 @@ function initHeroSearch() {
   if (occPlus) {
     occPlus.addEventListener('click', () => {
       if (searchState.occupants < 10) {
-        saveSearchState({ occupants: searchState.occupants + 1, occupantsSet: true });
+        searchState.occupants++;
+        searchState.occupantsSet = true;
         updateOccupantsUI();
         loadFeatured();
       }
@@ -706,7 +669,7 @@ function initHeroSearch() {
   if (qInput) {
     let qTimer;
     qInput.addEventListener('input', () => {
-      saveSearchState({ q: qInput.value.trim() });
+      searchState.q = qInput.value.trim();
       clearTimeout(qTimer);
       qTimer = setTimeout(loadFeatured, 250);
     });
@@ -715,11 +678,9 @@ function initHeroSearch() {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     closeAllPopovers();
-    saveSearchState({
-      q: qInput ? qInput.value.trim() : '',
-      minPrice: minPriceEl ? minPriceEl.value.trim() : '',
-      maxPrice: maxPriceEl ? maxPriceEl.value.trim() : '',
-    });
+    searchState.q = qInput ? qInput.value.trim() : '';
+    searchState.minPrice = minPriceEl ? minPriceEl.value.trim() : '';
+    searchState.maxPrice = maxPriceEl ? maxPriceEl.value.trim() : '';
     await loadFeatured();
     const stays = $('#stays');
     if (stays) stays.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -837,19 +798,6 @@ function populateAmenities(list) {
   if (currentVal) sel.value = currentVal;
 }
 
-function saveRentalsFilters() {
-  saveSearchState({
-    q: $('#q') ? $('#q').value.trim() : '',
-    type: $('#type') ? $('#type').value.trim() : '',
-    minPrice: $('#minPrice') ? $('#minPrice').value.trim() : '',
-    maxPrice: $('#maxPrice') ? $('#maxPrice').value.trim() : '',
-    occupants: $('#occupants') && $('#occupants').value ? Math.min(10, Math.max(1, Number($('#occupants').value) || 1)) : 1,
-    occupantsSet: !!($('#occupants') && $('#occupants').value.trim()),
-    amenity: $('#amenity') ? $('#amenity').value.trim() : '',
-    onlyAvailable: !!($('#onlyAvailable') && $('#onlyAvailable').checked),
-  });
-}
-
 function readFilterParams() {
   const params = new URLSearchParams();
   ['q', 'type', 'minPrice', 'maxPrice', 'occupants', 'amenity'].forEach((id) => {
@@ -863,24 +811,12 @@ function readFilterParams() {
 
 function applyQueryParams() {
   const qs = new URLSearchParams(location.search);
-  const hasExplicitQuery = ['q', 'type', 'minPrice', 'maxPrice', 'occupants', 'amenity', 'onlyAvailable'].some((k) => qs.has(k));
-  if (hasExplicitQuery) {
-    ['q', 'type', 'minPrice', 'maxPrice', 'occupants', 'amenity'].forEach((id) => {
-      const el = $('#' + id);
-      if (el && qs.has(id)) el.value = qs.get(id);
-    });
-    const avail = $('#onlyAvailable');
-    if (avail && qs.get('onlyAvailable') === 'true') avail.checked = true;
-    saveRentalsFilters();
-  } else {
-    if ($('#q') && searchState.q) $('#q').value = searchState.q;
-    if ($('#type') && searchState.type) $('#type').value = searchState.type;
-    if ($('#minPrice') && searchState.minPrice) $('#minPrice').value = searchState.minPrice;
-    if ($('#maxPrice') && searchState.maxPrice) $('#maxPrice').value = searchState.maxPrice;
-    if ($('#occupants') && searchState.occupantsSet && searchState.occupants) $('#occupants').value = String(searchState.occupants);
-    if ($('#amenity') && searchState.amenity) $('#amenity').value = searchState.amenity;
-    if ($('#onlyAvailable')) $('#onlyAvailable').checked = !!searchState.onlyAvailable;
-  }
+  ['q', 'type', 'minPrice', 'maxPrice', 'occupants', 'amenity'].forEach((id) => {
+    const el = $('#' + id);
+    if (el && qs.has(id)) el.value = qs.get(id);
+  });
+  const avail = $('#onlyAvailable');
+  if (avail && qs.get('onlyAvailable') === 'true') avail.checked = true;
 }
 
 async function loadProperties() {
@@ -909,7 +845,6 @@ window.closeDetailView = () => {
   const overlay = $('#detailOverlay');
   if (!overlay || !detailOpen) return;
   detailOpen = false;
-  writeSession(OPEN_PROPERTY_SESSION_KEY, null);
   overlay.classList.remove('is-revealed', 'is-open');
   overlay.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
@@ -928,7 +863,6 @@ window.closeDetailView = () => {
 async function openDetails(id, sourceCardEl = null) {
   const overlay = $('#detailOverlay');
   if (!overlay) return;
-  writeSession(OPEN_PROPERTY_SESSION_KEY, String(id));
 
   // Locate source image rect before DOM shifts
   const srcImg = sourceCardEl ? $('.stay-card-img', sourceCardEl) : null;
@@ -962,16 +896,6 @@ async function openDetails(id, sourceCardEl = null) {
   const prefillPhone = me && me.phone ? formatPhDigits(me.phone) : '';
   const minDate = new Date().toISOString().slice(0, 10);
   const defaultMoveIn = searchState.moveInDate && searchState.moveInDate >= minDate ? searchState.moveInDate : '';
-
-  const applyDraft = readStore(APPLY_DRAFT_KEY, {}) || {};
-  const propDraft = (applyDraft.byProperty && applyDraft.byProperty[String(p.id)]) || {};
-  const draftFullName = applyDraft.fullName !== undefined && applyDraft.fullName !== '' ? applyDraft.fullName : (me ? me.fullName : '');
-  const draftEmail = applyDraft.email !== undefined && applyDraft.email !== '' ? applyDraft.email : (me ? me.email : '');
-  const draftPhone = applyDraft.contactNumber !== undefined && applyDraft.contactNumber !== '' ? applyDraft.contactNumber : prefillPhone;
-  const draftRoomType = propDraft.preferredRoomType || p.propertyType;
-  const draftMoveIn = propDraft.expectedMoveInDate !== undefined ? propDraft.expectedMoveInDate : defaultMoveIn;
-  const draftOccupants = propDraft.occupants || searchState.occupants || 1;
-  const draftMessage = propDraft.message !== undefined ? propDraft.message : (applyDraft.message || '');
 
   // Collect unique gallery photos (property photos + room interior photos)
   const roomImgs = (p.rooms || []).flatMap((r) => r.images || []);
@@ -1063,37 +987,37 @@ async function openDetails(id, sourceCardEl = null) {
             <div class="booking-grid">
               <div class="booking-box">
                 <label for="appFullName">Full name *</label>
-                <input id="appFullName" name="fullName" value="${esc(draftFullName)}" placeholder="Juan Dela Cruz" required>
+                <input id="appFullName" name="fullName" value="${esc(me ? me.fullName : '')}" placeholder="Juan Dela Cruz" required>
               </div>
               <div class="booking-box">
                 <label for="appEmail">Email *</label>
-                <input id="appEmail" name="email" type="email" value="${esc(draftEmail)}" placeholder="name@gmail.com" required>
+                <input id="appEmail" name="email" type="email" value="${esc(me ? me.email : '')}" placeholder="name@gmail.com" required>
               </div>
               <div class="booking-box">
                 <label for="appPhone">Contact number *</label>
                 <div class="booking-phone-wrap">
                   <span class="booking-phone-prefix">+63</span>
-                  <input id="appPhone" name="contactNumber" type="tel" inputmode="numeric" maxlength="12" placeholder="9** *** ****" value="${esc(draftPhone)}" required autocomplete="tel-national">
+                  <input id="appPhone" name="contactNumber" type="tel" inputmode="numeric" maxlength="12" placeholder="9** *** ****" value="${esc(prefillPhone)}" required autocomplete="tel-national">
                 </div>
               </div>
               <div class="booking-box">
                 <label for="appRoomType">Preferred room type</label>
                 <select id="appRoomType" name="preferredRoomType">
-                  ${types.map((t) => `<option ${t === draftRoomType ? 'selected' : ''}>${t}</option>`).join('')}
+                  ${types.map((t) => `<option ${t === p.propertyType ? 'selected' : ''}>${t}</option>`).join('')}
                 </select>
               </div>
               <div class="booking-box">
                 <label for="appMoveIn">Expected move-in *</label>
-                <input id="appMoveIn" name="expectedMoveInDate" type="date" min="${minDate}" value="${esc(draftMoveIn)}" required>
+                <input id="appMoveIn" name="expectedMoveInDate" type="date" min="${minDate}" value="${esc(defaultMoveIn)}" required>
               </div>
               <div class="booking-box">
                 <label for="appOccupants">Occupants</label>
-                <input id="appOccupants" name="occupants" type="number" min="1" max="10" value="${esc(draftOccupants)}">
+                <input id="appOccupants" name="occupants" type="number" min="1" max="10" value="${searchState.occupants || 1}">
               </div>
             </div>
             <div class="booking-box" style="margin-bottom:10px">
               <label for="appMessage">Message (optional)</label>
-              <textarea id="appMessage" name="message" rows="2" maxlength="500" placeholder="Share your preferred room or move-in schedule…">${esc(draftMessage)}</textarea>
+              <textarea id="appMessage" name="message" rows="2" maxlength="500" placeholder="Share your preferred room or move-in schedule…"></textarea>
             </div>
             <button type="submit" class="booking-submit-btn" id="detailSubmitBtn">Apply Now</button>
           </form>
@@ -1213,38 +1137,11 @@ async function openDetails(id, sourceCardEl = null) {
     });
   });
 
-  const applyForm = $('#detailApplyForm', overlay);
-
-  const persistApplyDraft = () => {
-    if (!applyForm) return;
-    const prev = readStore(APPLY_DRAFT_KEY, {}) || {};
-    const byProperty = { ...(prev.byProperty || {}) };
-    const fullName = applyForm.elements.fullName?.value ?? '';
-    const email = applyForm.elements.email?.value ?? '';
-    const contactNumber = applyForm.elements.contactNumber?.value ?? '';
-    const preferredRoomType = applyForm.elements.preferredRoomType?.value ?? p.propertyType;
-    const expectedMoveInDate = applyForm.elements.expectedMoveInDate?.value ?? '';
-    const occupants = applyForm.elements.occupants?.value ?? '1';
-    const message = applyForm.elements.message?.value ?? '';
-    byProperty[String(p.id)] = { preferredRoomType, expectedMoveInDate, occupants, message };
-    writeStore(APPLY_DRAFT_KEY, {
-      ...prev,
-      fullName,
-      email,
-      contactNumber,
-      message,
-      byProperty,
-    });
-  };
-
   // Wire clicking an Available room row to set preferredRoomType
   $$('[data-room-type]', overlay).forEach((row) => {
     row.addEventListener('click', () => {
       const sel = $('#appRoomType', overlay);
-      if (sel && row.dataset.roomType) {
-        sel.value = row.dataset.roomType;
-        persistApplyDraft();
-      }
+      if (sel && row.dataset.roomType) sel.value = row.dataset.roomType;
     });
   });
 
@@ -1253,13 +1150,11 @@ async function openDetails(id, sourceCardEl = null) {
   if (phoneInput) {
     phoneInput.addEventListener('input', () => {
       phoneInput.value = formatPhDigits(phoneInput.value);
-      persistApplyDraft();
     });
   }
 
+  const applyForm = $('#detailApplyForm', overlay);
   if (applyForm) {
-    applyForm.addEventListener('input', persistApplyDraft);
-    applyForm.addEventListener('change', persistApplyDraft);
     applyForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = $('#detailSubmitBtn', overlay);
@@ -1268,7 +1163,6 @@ async function openDetails(id, sourceCardEl = null) {
       if (!/^9\d{9}$/.test(digits)) {
         return toast('Contact number must follow +63 9** *** **** format.', true);
       }
-      const rawPhone = formatPhDigits(body.contactNumber);
       body.contactNumber = `+63 ${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 10)}`;
       body.propertyId = p.id;
 
@@ -1282,17 +1176,6 @@ async function openDetails(id, sourceCardEl = null) {
         const opts = { method: 'POST', body };
         if (me && typeof CUSTOMER_TOKEN_KEY === 'string') opts.tokenKey = CUSTOMER_TOKEN_KEY;
         const r = await api('/public/applications', opts);
-
-        const prev = readStore(APPLY_DRAFT_KEY, {}) || {};
-        const byProperty = { ...(prev.byProperty || {}) };
-        delete byProperty[String(p.id)];
-        writeStore(APPLY_DRAFT_KEY, {
-          fullName: String(body.fullName || '').trim(),
-          email: String(body.email || '').trim(),
-          contactNumber: rawPhone,
-          message: '',
-          byProperty,
-        });
 
         const sentNote = r.emailSent
           ? `A confirmation email was sent to <strong>${esc(r.email)}</strong>. Please click the verification link in your inbox.`
@@ -1511,43 +1394,18 @@ function initRentalsMosaicFade() {
     await loadProperties();
 
     let timer;
-    $('#filters').addEventListener('input', () => {
-      saveRentalsFilters();
-      clearTimeout(timer);
-      timer = setTimeout(loadProperties, 250);
-    });
-    if ($('#onlyAvailable')) $('#onlyAvailable').onchange = () => { saveRentalsFilters(); loadProperties(); };
-    if ($('#amenity')) $('#amenity').onchange = () => { saveRentalsFilters(); loadProperties(); };
+    $('#filters').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(loadProperties, 250); });
+    if ($('#onlyAvailable')) $('#onlyAvailable').onchange = loadProperties;
+    if ($('#amenity')) $('#amenity').onchange = loadProperties;
     if ($('#reset')) {
       $('#reset').onclick = () => {
         ['q', 'type', 'minPrice', 'maxPrice', 'occupants', 'amenity'].forEach((id) => {
           if ($('#' + id)) $('#' + id).value = '';
         });
         if ($('#onlyAvailable')) $('#onlyAvailable').checked = false;
-        saveSearchState({
-          q: '', type: '', onlyAvailable: false, moveInDate: '',
-          minPrice: '', maxPrice: '', occupants: 1, occupantsSet: false, amenity: '',
-        });
-        writeStore(SEARCH_DRAFT_KEY, null);
         if (history.replaceState) history.replaceState(null, '', '/rentals.html');
         loadProperties();
       };
     }
   }
-
-  const reopenedPropertyId = readSession(OPEN_PROPERTY_SESSION_KEY, null);
-  if (reopenedPropertyId && $('#detailOverlay')) {
-    openDetails(reopenedPropertyId).catch(() => writeSession(OPEN_PROPERTY_SESSION_KEY, null));
-  }
-
-  let lastPublicSync = Date.now();
-  const syncPublicOnFocus = () => {
-    if (document.visibilityState === 'hidden' || detailOpen) return;
-    if (Date.now() - lastPublicSync < 5000) return;
-    lastPublicSync = Date.now();
-    if ($('#featuredCards')) loadFeatured();
-    if ($('#cards')) loadProperties();
-  };
-  document.addEventListener('visibilitychange', syncPublicOnFocus);
-  window.addEventListener('focus', syncPublicOnFocus);
 })();
