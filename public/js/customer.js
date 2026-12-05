@@ -4,7 +4,10 @@ let customer = null;
 let apps = [];
 let payments = [];
 const _initSec = new URLSearchParams(location.search).get('section');
-let section = ['applications', 'payments', 'profile'].includes(_initSec) ? _initSec : 'applications';
+const _savedSec = readStore(CUSTOMER_SECTION_KEY, 'applications');
+let section = ['applications', 'payments', 'profile'].includes(_initSec)
+  ? _initSec
+  : (['applications', 'payments', 'profile'].includes(_savedSec) ? _savedSec : 'applications');
 
 const cApi = (path, opts = {}) => api(path, { ...opts, tokenKey: CUSTOMER_TOKEN_KEY });
 const showErr = (err) => { if (!err?.handled) toast(err.message, true); };
@@ -68,6 +71,8 @@ async function startPortal() {
   $('#menu').onclick = () => $('#side').classList.toggle('open');
   $('#logout').onclick = async () => {
     localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+    writeStore(CUSTOMER_SECTION_KEY, null);
+    writeStore(CUSTOMER_PROFILE_DRAFT_KEY, null);
     if (typeof firebaseSignOut === 'function') await firebaseSignOut();
     customer = null;
     redirectToSite();
@@ -77,6 +82,7 @@ async function startPortal() {
 
 function go(name) {
   section = name;
+  writeStore(CUSTOMER_SECTION_KEY, name);
   $$('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === name));
   $('#title').textContent = (NAV.find((n) => n[0] === name) || [])[1] || '';
   const view = $('#view');
@@ -210,6 +216,10 @@ function printReceipt(p) {
 
 // ---------- my profile ----------
 function renderProfile(view) {
+  const profileDraft = readStore(CUSTOMER_PROFILE_DRAFT_KEY, null);
+  const draftName = profileDraft && profileDraft.fullName !== undefined ? profileDraft.fullName : customer.fullName;
+  const draftPhone = profileDraft && profileDraft.phone !== undefined ? profileDraft.phone : (customer.phone || '');
+
   view.innerHTML = `<div class="head"><h2>My Profile</h2></div>
     <div class="profile-grid">
       <div class="panel">
@@ -221,9 +231,9 @@ function renderProfile(view) {
           </div>
         </div>
         <form id="profileForm">
-          <div class="field"><label>Full name *</label><input name="fullName" value="${esc(customer.fullName)}" required></div>
+          <div class="field"><label>Full name *</label><input name="fullName" value="${esc(draftName)}" required></div>
           <div class="field"><label>Email</label><input value="${esc(customer.email)}" disabled></div>
-          <div class="field"><label>Phone</label><input name="phone" value="${esc(customer.phone || '')}"></div>
+          <div class="field"><label>Phone</label><input name="phone" value="${esc(draftPhone)}"></div>
           <button class="btn">Save profile</button>
         </form>
       </div>
@@ -238,6 +248,16 @@ function renderProfile(view) {
       </div>
     </div>`;
 
+  const pForm = $('#profileForm');
+  if (pForm) {
+    pForm.addEventListener('input', () => {
+      writeStore(CUSTOMER_PROFILE_DRAFT_KEY, {
+        fullName: pForm.elements.fullName?.value ?? '',
+        phone: pForm.elements.phone?.value ?? '',
+      });
+    });
+  }
+
   $('#profileForm').onsubmit = async (e) => {
     e.preventDefault();
     try {
@@ -245,6 +265,7 @@ function renderProfile(view) {
         method: 'PUT',
         body: Object.fromEntries(new FormData(e.target)),
       });
+      writeStore(CUSTOMER_PROFILE_DRAFT_KEY, null);
       customer = updated;
       if ($('#whoName')) $('#whoName').textContent = updated.fullName;
       toast('Profile updated.');
@@ -270,6 +291,19 @@ function renderProfile(view) {
 }
 
 // ---------- boot ----------
+let lastCustomerSync = 0;
+async function syncCustomerOnFocus() {
+  if (!customer || document.visibilityState === 'hidden') return;
+  if (Date.now() - lastCustomerSync < 4000) return;
+  if (document.querySelector('.modal-back')) return;
+  lastCustomerSync = Date.now();
+  try {
+    await loadData();
+    if (section === 'applications') renderApplications($('#view'));
+    else if (section === 'payments') renderPayments($('#view'));
+  } catch {}
+}
+
 (async function boot() {
   if (!localStorage.getItem(CUSTOMER_TOKEN_KEY)) return redirectToSite();
   try {
@@ -279,7 +313,10 @@ function renderProfile(view) {
       return redirectToSite();
     }
     customer = me;
+    lastCustomerSync = Date.now();
     await startPortal();
+    document.addEventListener('visibilitychange', syncCustomerOnFocus);
+    window.addEventListener('focus', syncCustomerOnFocus);
   } catch {
     localStorage.removeItem(CUSTOMER_TOKEN_KEY);
     redirectToSite();
