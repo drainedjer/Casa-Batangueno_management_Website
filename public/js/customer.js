@@ -1,15 +1,15 @@
-/* customer.js - customer applications, payments/receipts, and profile portal */
+/* owner.js - private dashboard: login, navigation, dashboard charts, CRUD tables, reports.
+   Each management page is described by a small config object (CFG) so the same
+   table/form code is reused. */
 const app = $('#app');
-let customer = null;
-let apps = [];
-let payments = [];
-const _initSec = new URLSearchParams(location.search).get('section');
-const _savedSec = readStore(CUSTOMER_SECTION_KEY, 'applications');
-let section = ['applications', 'payments', 'profile'].includes(_initSec)
-  ? _initSec
-  : (['applications', 'payments', 'profile'].includes(_savedSec) ? _savedSec : 'applications');
-
-const cApi = (path, opts = {}) => api(path, { ...opts, tokenKey: CUSTOMER_TOKEN_KEY });
+const OWNER_OPEN_FORM_SESSION_KEY = 'CasaBatangueño_owner_open_form';
+let user = null, D = {}, section = readStore(OWNER_SECTION_KEY, 'dashboard') || 'dashboard', charts = [];
+let rangeState = readStore(OWNER_RANGE_KEY, { range: 'year', start: '', end: '' }) || { range: 'year', start: '', end: '' };
+const TYPES = ['Apartment', 'Dormitory', 'Boarding House', 'Studio Unit', 'Shared Room', 'Private Room'];
+const METHODS = ['Cash', 'GCash', 'Maya', 'Bank Transfer', 'Other'];
+const CATEGORIES = ['Electricity', 'Water', 'Internet', 'Maintenance', 'Repairs', 'Cleaning', 'Supplies', 'Employee Salary', 'Taxes', 'Other Expenses'];
+const canDelete = () => user && user.role !== 'staff';
+const canManageProperty = () => user && user.role !== 'staff';
 const showErr = (err) => { if (!err?.handled) toast(err.message, true); };
 
 function redirectToSite() {
@@ -17,196 +17,460 @@ function redirectToSite() {
 }
 
 function onSessionExpired() {
-  localStorage.removeItem(CUSTOMER_TOKEN_KEY);
-  customer = null;
+  localStorage.removeItem(TOKEN_KEY);
+  user = null;
   redirectToSite();
 }
 
-// ---------- portal shell ----------
-const NAV = [
-  ['applications', 'My Applications'],
-  ['payments', 'My Payments'],
-  ['profile', 'My Profile'],
-];
+// ---------- lookups ----------
+const find = (list, id) => (D[list] || []).find((x) => x.id === Number(id));
+const propName = (id) => (find('properties', id) || {}).name || '—';
+const tenantName = (id) => (find('tenants', id) || {}).fullName || '—';
+const roomLabel = (id) => { const r = find('rooms', id); return r ? `${r.roomNumber} (${propName(r.propertyId)})` : '—'; };
+const opts = (list, label) => () => D[list].map((x) => [x.id, label(x)]);
 
-async function loadData() {
-  const [a, p] = await Promise.all([
-    cApi('/customer/applications'),
-    cApi('/customer/payments'),
-  ]);
-  apps = a;
-  payments = p;
+// ---------- shell ----------
+const NAV_GROUPS = [
+  { label: 'Overview', items: [['dashboard', 'Dashboard']] },
+  {
+    label: 'Portfolio & Operations',
+    items: [
+      ['properties', 'Properties'], ['buildings', 'Buildings'], ['rooms', 'Rooms'],
+      ['tenants', 'Tenants'], ['applications', 'Applications'],
+    ],
+  },
+  {
+    label: 'Finance & Admin',
+    items: [
+      ['payments', 'Payments'], ['expenses', 'Expenses'], ['reports', 'Reports'],
+      ['users', 'Users', 'admin'],
+    ],
+  },
+];
+const NAV = NAV_GROUPS.flatMap((g) => g.items);
+const navAllowed = (n) => !n[2] || user.role === n[2];
+
+const NAV_ICONS = {
+  dashboard: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  properties: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>',
+  buildings: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M15 9h3a2 2 0 0 1 2 2v10"/><path d="M8 7h3M8 11h3M8 15h3M2 21h20"/></svg>',
+  rooms: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v11M21 18v-5a3 3 0 0 0-3-3H3"/><path d="M7 10V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v3"/></svg>',
+  tenants: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c0-3 2.9-5 6.5-5s6.5 2 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.4.4 4 1.9 4 4.5"/></svg>',
+  applications: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>',
+  payments: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M7 15h4"/></svg>',
+  expenses: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5s-5 1.6-5 3.5S9.2 10 12 10s5 1.6 5 3.5S14.8 17 12 17s-5-1.6-5-3.5"/></svg>',
+  reports: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M9 19v-7M14 19v-11M19 19v-4"/></svg>',
+  users: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z"/></svg>',
+  site: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.8 12h18.4M12 2.5c2.6 2.8 4 6.1 4 9.5s-1.4 6.7-4 9.5c-2.6-2.8-4-6.1-4-9.5s1.4-6.7 4-9.5z"/></svg>',
+};
+
+async function loadAll() {
+  const keys = ['properties', 'buildings', 'rooms', 'tenants', 'applications', 'payments', 'expenses'];
+  const res = await Promise.all(keys.map((k) => api('/' + k)));
+  keys.forEach((k, i) => (D[k] = res[i]));
+  if (user.role === 'admin') D.users = await api('/users');
 }
 
-async function startPortal() {
-  await loadData();
+function updateShellMeta() {
+  const pendingCount = (D.applications || []).filter((a) => a.status === 'Pending').length;
+  const appBadge = $('#pendingAppBadge');
+  if (appBadge) {
+    appBadge.textContent = String(pendingCount);
+    appBadge.hidden = pendingCount === 0;
+  }
+  const meta = $('#topMeta');
+  if (meta) {
+    const props = (D.properties || []).length;
+    const rooms = (D.rooms || []).length;
+    meta.textContent = `${props} propert${props === 1 ? 'y' : 'ies'} · ${rooms} room${rooms === 1 ? '' : 's'}`;
+  }
+}
+
+let gliderResizeBound = false;
+
+function positionSideGlider(animate = true) {
+  const side = $('#side');
+  const glider = $('#sideGlider');
+  const activeBtn = side ? $('button.on', side) : null;
+  if (!side || !glider || !activeBtn) return;
+  if (!animate) glider.style.transition = 'none';
+  glider.style.transform = `translate3d(2px, ${activeBtn.offsetTop}px, 0)`;
+  glider.style.height = `${activeBtn.offsetHeight}px`;
+  glider.style.opacity = '1';
+  if (!animate) {
+    void glider.offsetHeight;
+    glider.style.transition = '';
+  }
+}
+
+async function startShell() {
+  await loadAll();
+  let navIdx = 0;
+  const sideHtml = NAV_GROUPS.map((grp) => {
+    const items = grp.items.filter(navAllowed);
+    if (!items.length) return '';
+    return `<div class="side-group-label">${esc(grp.label)}</div>` + items.map((n) => `
+      <button type="button" data-go="${n[0]}" style="--nav-i:${navIdx++}">
+        <span class="side-btn-left">${NAV_ICONS[n[0]] || ''}<span>${esc(n[1])}</span></span>
+        ${n[0] === 'applications' ? '<span class="side-badge" id="pendingAppBadge" hidden>0</span>' : ''}
+      </button>`).join('');
+  }).join('');
+
   app.innerHTML = `<div class="shell">
-    <aside class="side" id="side">
-      <a class="logo" href="/">Casa<span>Batangueño</span></a>
-      ${NAV.map((n) => `<button data-go="${n[0]}">${n[1]}</button>`).join('')}
-      <button data-go="__rentals">Browse rentals</button>
+    <aside class="side has-glider" id="side">
+      <span class="side-glider" id="sideGlider" aria-hidden="true"></span>
+      <div class="side-brand">
+        <a class="logo" href="/">Casa<span>Batangueño</span></a>
+        <span class="side-sub">Management Portal</span>
+      </div>
+      ${sideHtml}
+      <div class="side-spacer"></div>
+      <div class="side-footer">
+        <button type="button" data-go="__site" style="--nav-i:${navIdx}">
+          <span class="side-btn-left">${NAV_ICONS.site}<span>Public site</span></span>
+        </button>
+      </div>
     </aside>
     <div class="main">
       <div class="top no-print">
-        <button class="btn ghost sm menu-btn" id="menu">☰</button>
-        <strong id="title"></strong>
+        <div class="top-left">
+          <button class="btn ghost sm menu-btn" id="menu" aria-label="Toggle navigation menu">☰</button>
+          <div class="top-title-wrap">
+            <strong id="title"></strong>
+            <span class="top-meta" id="topMeta"></span>
+          </div>
+        </div>
         <div class="who">
-          ${avatarHtml(customer)}
-          <span class="badge b-info">Customer</span>
-          <span id="whoName">${esc(customer.fullName)}</span>
+          ${avatarHtml(user)}
+          <span class="badge b-info">${esc(user.role)}</span>
+          <span class="who-name">${esc(user.fullName)}</span>
           <button class="btn ghost sm" id="logout">Log out</button>
         </div>
       </div>
       <div id="view"></div>
     </div>
-  </div>`;
+  </div>
+  <div class="side-backdrop" id="sideBackdrop"></div>`;
+
+  const closeSide = () => {
+    $('#side').classList.remove('open');
+    const bd = $('#sideBackdrop');
+    if (bd) bd.classList.remove('open');
+  };
 
   $('#side').onclick = (e) => {
-    const b = e.target.closest('[data-go]');
-    if (!b) return;
-    if (b.dataset.go === '__rentals') location.href = '/rentals.html';
-    else go(b.dataset.go);
-    $('#side').classList.remove('open');
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    if (b.dataset.go === '__site') location.href = '/'; else go(b.dataset.go);
+    closeSide();
   };
-  $('#menu').onclick = () => $('#side').classList.toggle('open');
+  $('#side').addEventListener('mousemove', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const rect = b.getBoundingClientRect();
+    b.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+    b.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+  }, { passive: true });
+  $('#menu').onclick = () => {
+    const open = $('#side').classList.toggle('open');
+    const bd = $('#sideBackdrop');
+    if (bd) bd.classList.toggle('open', open);
+  };
+  $('#sideBackdrop').onclick = closeSide;
   $('#logout').onclick = async () => {
-    localStorage.removeItem(CUSTOMER_TOKEN_KEY);
-    writeStore(CUSTOMER_SECTION_KEY, null);
-    writeStore(CUSTOMER_PROFILE_DRAFT_KEY, null);
+    localStorage.removeItem(TOKEN_KEY);
+    writeSession(OWNER_OPEN_FORM_SESSION_KEY, null);
     if (typeof firebaseSignOut === 'function') await firebaseSignOut();
-    customer = null;
+    user = null;
     redirectToSite();
   };
-  go(section);
+  if (!gliderResizeBound) {
+    gliderResizeBound = true;
+    window.addEventListener('resize', () => positionSideGlider(false), { passive: true });
+  }
+  const allowedNav = NAV.find((n) => n[0] === section && navAllowed(n));
+  if (!allowedNav) section = 'dashboard';
+  updateShellMeta();
+  go(section, false);
+  requestAnimationFrame(() => positionSideGlider(false));
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => positionSideGlider(false));
+  }
+  const reopenedFormKey = readSession(OWNER_OPEN_FORM_SESSION_KEY, null);
+  if (reopenedFormKey && CFG[reopenedFormKey]) {
+    openForm(CFG[reopenedFormKey]);
+  }
 }
 
-function go(name) {
+function go(name, animateGlider = true) {
   section = name;
-  writeStore(CUSTOMER_SECTION_KEY, name);
+  writeStore(OWNER_SECTION_KEY, name);
+  charts.forEach((c) => c.destroy()); charts = [];
   $$('[data-go]').forEach((b) => b.classList.toggle('on', b.dataset.go === name));
+  positionSideGlider(animateGlider);
   $('#title').textContent = (NAV.find((n) => n[0] === name) || [])[1] || '';
   const view = $('#view');
-  if (name === 'applications') return renderApplications(view);
-  if (name === 'payments') return renderPayments(view);
-  if (name === 'profile') return renderProfile(view);
+  if (name === 'dashboard') return renderDashboard(view);
+  if (name === 'reports') return renderReports(view);
+  renderTable(view, CFG[name]);
+}
+async function refresh() { await loadAll(); updateShellMeta(); go(section); }
+
+// ---------- generic table + form ----------
+const tableState = readStore(OWNER_TABLE_KEY, {}) || {};
+function moduleSummaryHtml(key) {
+  if (key === 'properties') {
+    const props = D.properties || [];
+    const pub = props.filter((p) => p.isPublished).length;
+    const roomsFree = props.reduce((t, p) => t + (p.availableRoomsCount || 0), 0);
+    const roomsTotal = props.reduce((t, p) => t + (p.totalRoomsCount || 0), 0);
+    return `<div class="module-summary">
+      <div class="module-stat"><small>Total Properties</small><b>${props.length}</b></div>
+      <div class="module-stat"><small>Published</small><b>${pub}</b></div>
+      <div class="module-stat"><small>Hidden</small><b>${props.length - pub}</b></div>
+      <div class="module-stat"><small>Rooms Available</small><b>${roomsFree} / ${roomsTotal}</b></div>
+    </div>`;
+  }
+  if (key === 'buildings') {
+    const blds = D.buildings || [];
+    const floors = blds.reduce((t, b) => t + Number(b.floors || 0), 0);
+    const rooms = (D.rooms || []).length;
+    const bedsFree = (D.rooms || []).reduce((t, r) => t + Number(r.availableBeds || 0), 0);
+    return `<div class="module-summary">
+      <div class="module-stat"><small>Total Buildings</small><b>${blds.length}</b></div>
+      <div class="module-stat"><small>Total Floors</small><b>${floors}</b></div>
+      <div class="module-stat"><small>Total Rooms</small><b>${rooms}</b></div>
+      <div class="module-stat"><small>Free Beds</small><b>${bedsFree}</b></div>
+    </div>`;
+  }
+  return '';
 }
 
-// ---------- my applications ----------
-function renderApplications(view) {
-  if (!apps.length) {
-    view.innerHTML = `<div class="head"><h2>My Applications</h2><a class="btn sm" href="/rentals.html">Browse rentals</a></div>
-      <div class="panel empty-box">
-        <p>You have not submitted any rental applications yet.</p>
-        <a class="btn" href="/rentals.html">Browse rentals</a>
-      </div>`;
-    return;
-  }
-
-  view.innerHTML = `<div class="head"><h2>My Applications</h2><a class="btn sm" href="/rentals.html">Browse rentals</a></div>
-    <div class="panel scroll"><table class="dt">
-      <thead><tr><th>Reference</th><th>Property</th><th>Room</th><th>Move-in</th><th>Status</th><th></th></tr></thead>
-      <tbody>
-        ${apps.map((a) => `<tr>
-          <td><b>${esc(a.referenceNumber)}</b></td>
-          <td>${esc(a.propertyName || 'Property #' + a.propertyId)}</td>
-          <td>${esc(a.roomNumber || '—')}</td>
-          <td>${esc(a.expectedMoveInDate)}</td>
-          <td>${badge(a.status)}</td>
-          <td>
-            <button class="btn sm ghost" data-view="${a.id}">View</button>
-            ${['Pending', 'Approved'].includes(a.status) ? `<button class="btn sm danger" data-cancel="${a.id}">Cancel</button>` : ''}
-          </td>
-        </tr>`).join('')}
-      </tbody>
-    </table></div>`;
-
+function renderTable(view, cfg) {
+  const st = (tableState[cfg.key] ||= { q: '', f: {} });
+  const rows = D[cfg.key].filter((r) => {
+    if (st.q && !JSON.stringify(Object.values(r)).toLowerCase().includes(st.q.toLowerCase()) && !(cfg.search && cfg.search(r).toLowerCase().includes(st.q.toLowerCase()))) return false;
+    return (cfg.filters || []).every((f) => !st.f[f.key] || String(f.get ? f.get(r) : r[f.key]) === st.f[f.key]);
+  });
+  const allowAdd = typeof cfg.add === 'function' ? cfg.add() : !!cfg.add;
+  const readOnly = !allowAdd && (cfg.key === 'properties' || cfg.key === 'buildings');
+  const filters = (cfg.filters || []).map((f) => `<select data-filter="${f.key}"><option value="">${esc(f.label)}</option>${f.options().map(([v, l]) =>
+    `<option value="${esc(v)}" ${String(st.f[f.key]) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`).join('');
+  view.innerHTML = `<div class="head"><h2>${cfg.title}</h2><div class="tools">
+    ${readOnly ? '<span class="badge">View only</span>' : ''}
+    <input type="search" id="q" placeholder="Search…" value="${esc(st.q)}">${filters}
+    ${allowAdd ? `<button class="btn" id="add">+ Add ${cfg.single}</button>` : ''}</div></div>
+    ${moduleSummaryHtml(cfg.key)}
+    <div class="panel scroll"><table class="dt"><thead><tr>${cfg.cols.map((c) => `<th>${c[0]}</th>`).join('')}<th></th></tr></thead><tbody>
+    ${rows.map((r) => `<tr>${cfg.cols.map((c) => `<td>${c[1](r)}</td>`).join('')}<td>${(cfg.actions || []).filter((a) => !a.show || a.show(r))
+      .map((a) => `<button class="btn sm ${a.cls || 'ghost'}" data-act="${a.key}" data-id="${r.id}">${a.label}</button>`).join('')}</td></tr>`).join('')
+      || `<tr><td colspan="${cfg.cols.length + 1}" class="empty">Nothing here yet.</td></tr>`}</tbody></table></div>`;
+  const q = $('#q', view);
+  q.oninput = () => { st.q = q.value; writeStore(OWNER_TABLE_KEY, tableState); const pos = q.selectionStart; renderTable(view, cfg); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  $$('[data-filter]', view).forEach((s) => (s.onchange = () => { st.f[s.dataset.filter] = s.value; writeStore(OWNER_TABLE_KEY, tableState); renderTable(view, cfg); }));
+  if (allowAdd && $('#add', view)) $('#add', view).onclick = () => openForm(cfg);
   view.onclick = (e) => {
-    const vb = e.target.closest('[data-view]');
-    if (vb) {
-      const a = apps.find((x) => x.id === Number(vb.dataset.view));
-      if (a) openAppDetails(a);
-      return;
-    }
-    const cb = e.target.closest('[data-cancel]');
-    if (cb) {
-      const a = apps.find((x) => x.id === Number(cb.dataset.cancel));
-      if (a) confirmCancelApp(a);
-    }
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const row = find(cfg.key, b.dataset.id);
+    cfg.actions.find((a) => a.key === b.dataset.act).run(row).catch(showErr);
   };
 }
 
-function openAppDetails(a) {
-  openModal(`<div class="modal-head"><h2>${esc(a.referenceNumber)}</h2><button class="x" data-close aria-label="Close">×</button></div>
-    <p>${badge(a.status)}</p>
-    <div class="detail-grid">
-      <div><small>Property</small><strong>${esc(a.propertyName || 'Property #' + a.propertyId)}</strong></div>
-      <div><small>Assigned room</small><strong>${esc(a.roomNumber || 'Not assigned yet')}</strong></div>
-      <div><small>Preferred room type</small><strong>${esc(a.preferredRoomType)}</strong></div>
-      <div><small>Expected move-in</small><strong>${esc(a.expectedMoveInDate)}</strong></div>
-      <div><small>Reservation date</small><strong>${esc(a.reservationDate || '—')}</strong></div>
-      <div><small>Occupants</small><strong>${esc(a.occupants)}</strong></div>
-      <div><small>Applicant name</small><strong>${esc(a.fullName)}</strong></div>
-      <div><small>Contact</small><strong>${esc(a.contactNumber)}</strong></div>
-    </div>
-    <p><small style="color:var(--muted);display:block;font-size:12px;text-transform:uppercase">Message</small>${esc(a.message) || '<span class="muted">No message provided.</span>'}</p>
-    <button class="btn ghost" data-close>Close</button>`);
-}
+function openForm(cfg, row = null) {
+  const fields = cfg.fields.filter((f) => !(row && f.createOnly));
+  const draftKey = `${OWNER_FORM_DRAFT_KEY}_${cfg.key}`;
+  const draft = !row ? (readStore(draftKey, {}) || {}) : {};
+  const val = (f) => {
+    if (!row && f.type !== 'password' && Object.prototype.hasOwnProperty.call(draft, f.name)) {
+      return draft[f.name] ?? '';
+    }
+    const v = row ? (f.get ? f.get(row) : row[f.name]) : f.def;
+    return v ?? '';
+  };
+  const input = (f) => {
+    const v = val(f), req = f.required ? 'required' : '';
+    if (f.type === 'select') return `<select name="${f.name}" ${req}><option value="">Select…</option>${(f.options ? f.options() : f.list.map((x) => [x, x])).map(([o, l]) =>
+      `<option value="${esc(o)}" ${String(o) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    if (f.type === 'textarea') return `<textarea name="${f.name}" rows="3">${esc(v)}</textarea>`;
+    if (f.type === 'checkbox') return `<input type="checkbox" name="${f.name}" style="width:auto" ${v === '' ? 'checked' : v ? 'checked' : ''}>`;
+    return `<input name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}" ${req} ${f.step ? `step="${f.step}"` : ''} ${f.type === 'number' ? 'min="0"' : ''}>`;
+  };
+  const m = openModal(`<div class="modal-head"><h2>${row ? 'Edit' : 'Add'} ${cfg.single}</h2><button class="x" data-close>×</button></div>
+    <form id="crud"><div class="grid2">${fields.map((f) => `<div class="field" ${f.full ? 'style="grid-column:1/-1"' : ''}><label>${f.label}${f.required ? ' *' : ''}</label>${input(f)}</div>`).join('')}</div>
+    <button class="btn">Save</button> <button type="button" class="btn ghost" data-close>Cancel</button></form>`);
 
-function confirmCancelApp(a) {
-  const m = openModal(`<div class="modal-head"><h2>Cancel application</h2><button class="x" data-close aria-label="Close">×</button></div>
-    <p>Cancel application <strong>${esc(a.referenceNumber)}</strong> for ${esc(a.propertyName || 'this property')}?</p>
-    <button class="btn danger" id="confirmCancel">Yes, cancel application</button>
-    <button class="btn ghost" data-close>Keep application</button>`, true);
-  $('#confirmCancel', m).onclick = async () => {
+  if (!row) {
+    writeSession(OWNER_OPEN_FORM_SESSION_KEY, cfg.key);
+    const clearFormSession = () => writeSession(OWNER_OPEN_FORM_SESSION_KEY, null);
+    m.addEventListener('mousedown', (e) => { if (e.target === m) clearFormSession(); });
+    m.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) { clearFormSession(); writeStore(draftKey, null); } });
+    const crudForm = $('#crud', m);
+    const saveDraft = () => {
+      const next = {};
+      fields.forEach((f) => {
+        if (f.type === 'password') return;
+        const el = crudForm.elements[f.name];
+        if (el) next[f.name] = f.type === 'checkbox' ? el.checked : el.value;
+      });
+      writeStore(draftKey, next);
+    };
+    crudForm.addEventListener('input', saveDraft);
+    crudForm.addEventListener('change', saveDraft);
+  }
+
+  $('#crud', m).onsubmit = async (e) => {
+    e.preventDefault();
+    const body = {};
+    fields.forEach((f) => { const el = e.target.elements[f.name]; body[f.name] = f.type === 'checkbox' ? el.checked : el.value; });
     try {
-      await cApi(`/customer/applications/${a.id}/cancel`, { method: 'PATCH' });
-      m.remove();
-      toast('Application cancelled.');
-      await loadData();
-      renderApplications($('#view'));
+      await api(`/${cfg.key}${row ? '/' + row.id : ''}`, { method: row ? 'PUT' : 'POST', body });
+      if (!row) {
+        writeSession(OWNER_OPEN_FORM_SESSION_KEY, null);
+        writeStore(draftKey, null);
+      }
+      m.remove(); toast(cfg.single + ' saved.'); await refresh();
     } catch (err) { showErr(err); }
   };
 }
+const editAct = (cfg, show) => ({ key: 'edit', label: 'Edit', ...(show ? { show } : {}), run: async (r) => openForm(CFG[cfg], r) });
+const deleteAct = (key, label) => ({
+  key: 'del', label: 'Delete', cls: 'danger', show: canDelete,
+  run: async (r) => { if (!confirm(`Delete this ${label}? This cannot be undone.`)) return; await api(`/${key}/${r.id}`, { method: 'DELETE' }); toast('Deleted.'); await refresh(); },
+});
 
-// ---------- my payments ----------
-function renderPayments(view) {
-  if (!payments.length) {
-    view.innerHTML = `<div class="head"><h2>My Payments</h2></div>
-      <div class="panel empty-box"><p>No tenancy linked to your email yet.</p></div>`;
-    return;
-  }
+// ---------- module configs ----------
+const CFG = {
+  properties: {
+    key: 'properties', title: 'Properties', single: 'Property', add: canManageProperty,
+    filters: [{ key: 'propertyType', label: 'All types', options: () => TYPES.map((t) => [t, t]) }],
+    cols: [['Name', (r) => `<b>${esc(r.name)}</b>`], ['Type', (r) => esc(r.propertyType)], ['City', (r) => esc(r.city)], ['Price', (r) => money(r.monthlyPrice)],
+      ['Rooms free', (r) => `${r.availableRoomsCount}/${r.totalRoomsCount}`], ['Public', (r) => badge(r.isPublished ? 'Active' : 'Cancelled').replace('Active', 'Published').replace('Cancelled', 'Hidden')]],
+    fields: [
+      { name: 'name', label: 'Name', required: true }, { name: 'propertyType', label: 'Type', type: 'select', list: TYPES, required: true },
+      { name: 'address', label: 'Address', required: true }, { name: 'city', label: 'City', def: 'Batangas City' },
+      { name: 'latitude', label: 'Latitude', type: 'number', step: 'any', def: 13.7845 }, { name: 'longitude', label: 'Longitude', type: 'number', step: 'any', def: 121.0735 },
+      { name: 'monthlyPrice', label: 'Starting monthly price (₱)', type: 'number', required: true }, { name: 'contactPhone', label: 'Contact phone' },
+      { name: 'contactEmail', label: 'Contact email', type: 'email' }, { name: 'isPublished', label: 'Published on public site', type: 'checkbox' },
+      { name: 'description', label: 'Description', type: 'textarea', full: true },
+      { name: 'amenities', label: 'Amenities (one per line)', type: 'textarea', full: true, get: (r) => r.amenities.join('\n') },
+      { name: 'houseRules', label: 'House rules (one per line)', type: 'textarea', full: true, get: (r) => r.houseRules.join('\n') },
+      { name: 'images', label: 'Image URLs (one per line, e.g. /images/…jpg)', type: 'textarea', full: true, get: (r) => r.images.join('\n') },
+    ],
+    actions: [editAct('properties', canManageProperty),
+      { key: 'pub', label: 'Publish/Hide', show: canManageProperty, run: async (r) => { await api(`/properties/${r.id}/publish`, { method: 'PATCH' }); await refresh(); } },
+      deleteAct('properties', 'property')],
+  },
+  buildings: {
+    key: 'buildings', title: 'Buildings', single: 'Building', add: canManageProperty,
+    filters: [{ key: 'propertyId', label: 'All properties', options: opts('properties', (p) => p.name) }],
+    cols: [['Building', (r) => `<b>${esc(r.name)}</b>`], ['Property', (r) => esc(propName(r.propertyId))], ['Floors', (r) => r.floors], ['Description', (r) => esc(r.description)]],
+    fields: [{ name: 'propertyId', label: 'Property', type: 'select', options: opts('properties', (p) => p.name), required: true, createOnly: true },
+      { name: 'name', label: 'Name', required: true }, { name: 'floors', label: 'Floors', type: 'number', def: 1 }, { name: 'description', label: 'Description', full: true }],
+    actions: [editAct('buildings', canManageProperty), deleteAct('buildings', 'building')],
+  },
+  rooms: {
+    key: 'rooms', title: 'Rooms', single: 'Room', add: true,
+    filters: [{ key: 'status', label: 'All statuses', options: () => ['Available', 'Occupied', 'Reserved', 'Maintenance'].map((s) => [s, s]) },
+      { key: 'propertyId', label: 'All properties', options: opts('properties', (p) => p.name) }],
+    cols: [['Room', (r) => `<b>${esc(r.roomNumber)}</b>`], ['Property', (r) => esc(propName(r.propertyId))], ['Building', (r) => esc(r.buildingName)], ['Floor', (r) => r.floorNumber],
+      ['Type', (r) => esc(r.roomType)], ['Beds', (r) => `${r.occupiedBeds}/${r.capacity}`], ['Price', (r) => money(r.monthlyPrice)], ['Status', (r) => badge(r.status)]],
+    fields: [{ name: 'buildingId', label: 'Building', type: 'select', options: opts('buildings', (b) => `${propName(b.propertyId)} — ${b.name}`), required: true },
+      { name: 'roomNumber', label: 'Room number', required: true }, { name: 'floorNumber', label: 'Floor', type: 'number', def: 1 },
+      { name: 'roomType', label: 'Room type', type: 'select', list: TYPES, required: true }, { name: 'capacity', label: 'Capacity (beds)', type: 'number', def: 1, required: true },
+      { name: 'monthlyPrice', label: 'Monthly price (₱)', type: 'number', required: true },
+      { name: 'status', label: 'Status', type: 'select', list: ['Available', 'Maintenance'], def: 'Available' }, { name: 'description', label: 'Description', full: true }],
+    actions: [editAct('rooms'), deleteAct('rooms', 'room')],
+  },
+  tenants: {
+    key: 'tenants', title: 'Tenants', single: 'Tenant', add: true,
+    filters: [{ key: 'status', label: 'All statuses', options: () => ['Active', 'Pending', 'Inactive', 'Former Tenant'].map((s) => [s, s]) }],
+    cols: [['Name', (r) => `<b>${esc(r.fullName)}</b>`], ['Contact', (r) => esc(r.contactNumber)], ['Property', (r) => esc(propName(r.propertyId))], ['Room', (r) => esc((find('rooms', r.roomId) || {}).roomNumber || '—')],
+      ['Move-in', (r) => esc(r.moveInDate)], ['Rent', (r) => money(r.monthlyRent)], ['Status', (r) => badge(r.status)]],
+    fields: [{ name: 'fullName', label: 'Full name', required: true }, { name: 'email', label: 'Email', type: 'email' }, { name: 'contactNumber', label: 'Contact number', required: true },
+      { name: 'address', label: 'Home address' }, { name: 'emergencyContact', label: 'Emergency contact', full: true },
+      { name: 'roomId', label: 'Room', type: 'select', options: opts('rooms', (r) => `${r.roomNumber} — ${propName(r.propertyId)} (${r.availableBeds} free)`), required: true },
+      { name: 'moveInDate', label: 'Move-in date', type: 'date', required: true, def: new Date().toISOString().slice(0, 10) },
+      { name: 'monthlyRent', label: 'Monthly rent (₱)', type: 'number' }, { name: 'securityDeposit', label: 'Security deposit (₱)', type: 'number' },
+      { name: 'status', label: 'Status', type: 'select', list: ['Active', 'Pending', 'Inactive', 'Former Tenant'], def: 'Active' }],
+    actions: [editAct('tenants'),
+      { key: 'hist', label: 'Payments', run: async (r) => {
+        const p = D.payments.filter((x) => x.tenantId === r.id);
+        openModal(`<div class="modal-head"><h2>${esc(r.fullName)} — payment history</h2><button class="x" data-close>×</button></div>
+          <p class="muted">Move-in ${esc(r.moveInDate)}${r.moveOutDate ? ' · Move-out ' + esc(r.moveOutDate) : ''}</p><div class="scroll"><table class="dt"><tr><th>Month</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th></tr>
+          ${p.map((x) => `<tr><td>${x.billingMonth}</td><td>${money(x.amountDue)}</td><td>${money(x.amountPaid)}</td><td>${money(x.remainingBalance)}</td><td>${badge(x.status)}</td></tr>`).join('') || '<tr><td colspan=5 class="empty">No payments yet.</td></tr>'}</table></div>`);
+      } },
+      { key: 'out', label: 'Move out', show: (r) => r.status === 'Active', run: async (r) => { if (!confirm('Record move-out for ' + r.fullName + '?')) return; await api(`/tenants/${r.id}/move-out`, { method: 'POST' }); toast('Move-out recorded.'); await refresh(); } },
+      deleteAct('tenants', 'tenant')],
+  },
+  applications: {
+    key: 'applications', title: 'Rental applications', single: 'Application',
+    filters: [{ key: 'status', label: 'All statuses', options: () => ['Pending', 'Approved', 'Reserved', 'Rejected', 'Completed', 'Cancelled'].map((s) => [s, s]) }],
+    cols: [['Reference', (r) => `<b>${esc(r.referenceNumber)}</b>`], ['Applicant', (r) => `${esc(r.fullName)}<br><span class="muted">${esc(r.email)}</span>`], ['Property', (r) => esc(propName(r.propertyId))],
+      ['Room', (r) => (r.assignedRoomId ? esc(roomLabel(r.assignedRoomId)) : '—')], ['Move-in', (r) => esc(r.expectedMoveInDate)], ['Guests', (r) => r.occupants],
+      ['Email', (r) => r.emailConfirmed ? '<span class="badge b-ok">Confirmed</span>' : '<span class="badge b-warn">Pending</span>'], ['Status', (r) => badge(r.status)]],
+    actions: [
+      { key: 'review', label: 'Review', show: (r) => !['Completed'].includes(r.status), run: async (r) => reviewApplication(r) },
+      { key: 'conv', label: 'Convert to tenant', cls: '', show: (r) => ['Approved', 'Reserved'].includes(r.status) && r.assignedRoomId,
+        run: async (r) => { await api(`/applications/${r.id}/convert`, { method: 'POST' }); toast('Tenant created.'); await refresh(); } }],
+  },
+  payments: {
+    key: 'payments', title: 'Payments', single: 'Payment', add: true,
+    filters: [{ key: 'status', label: 'All statuses', options: () => ['Paid', 'Partial', 'Pending', 'Overdue'].map((s) => [s, s]) },
+      { key: 'propertyId', label: 'All properties', options: opts('properties', (p) => p.name) }, { key: 'tenantId', label: 'All tenants', options: opts('tenants', (t) => t.fullName) }],
+    search: (r) => tenantName(r.tenantId) + ' ' + propName(r.propertyId),
+    cols: [['Receipt', (r) => esc(r.receiptNumber)], ['Tenant', (r) => esc(tenantName(r.tenantId))], ['Property', (r) => esc(propName(r.propertyId))], ['Month', (r) => r.billingMonth],
+      ['Due', (r) => money(r.amountDue)], ['Paid', (r) => money(r.amountPaid)], ['Balance', (r) => money(r.remainingBalance)], ['Method', (r) => esc(r.paymentMethod)], ['Status', (r) => badge(r.status)]],
+    fields: [{ name: 'tenantId', label: 'Tenant', type: 'select', options: () => D.tenants.filter((t) => t.status === 'Active').map((t) => [t.id, `${t.fullName} (${money(t.monthlyRent)})`]), required: true, createOnly: true },
+      { name: 'billingMonth', label: 'Billing month', type: 'month', required: true, createOnly: true, def: new Date().toISOString().slice(0, 7) },
+      { name: 'dueDate', label: 'Due date', type: 'date' }, { name: 'paymentDate', label: 'Payment date', type: 'date' },
+      { name: 'amountDue', label: 'Amount due (₱, blank = rent)', type: 'number' }, { name: 'amountPaid', label: 'Amount paid (₱)', type: 'number', def: 0 },
+      { name: 'paymentMethod', label: 'Method', type: 'select', list: METHODS, def: 'Cash' }, { name: 'notes', label: 'Notes' }],
+    actions: [editAct('payments'), { key: 'rcpt', label: 'Receipt', run: async (r) => printReceipt(r) }],
+  },
+  expenses: {
+    key: 'expenses', title: 'Expenses', single: 'Expense', add: true,
+    filters: [{ key: 'category', label: 'All categories', options: () => CATEGORIES.map((c) => [c, c]) }, { key: 'propertyId', label: 'All properties', options: opts('properties', (p) => p.name) }],
+    cols: [['Date', (r) => r.expenseDate], ['Property', (r) => esc(propName(r.propertyId))], ['Category', (r) => esc(r.category)], ['Description', (r) => esc(r.description)], ['Amount', (r) => money(r.amount)], ['Receipt', (r) => esc(r.receiptReference)]],
+    fields: [{ name: 'propertyId', label: 'Property', type: 'select', options: opts('properties', (p) => p.name), required: true }, { name: 'category', label: 'Category', type: 'select', list: CATEGORIES, required: true },
+      { name: 'description', label: 'Description', required: true, full: true }, { name: 'amount', label: 'Amount (₱)', type: 'number', required: true },
+      { name: 'expenseDate', label: 'Date', type: 'date', def: new Date().toISOString().slice(0, 10) }, { name: 'paymentMethod', label: 'Method', type: 'select', list: METHODS, def: 'Cash' }, { name: 'receiptReference', label: 'Receipt reference' }],
+    actions: [editAct('expenses'), deleteAct('expenses', 'expense')],
+  },
+  users: {
+    key: 'users', title: 'System users', single: 'User', add: true,
+    cols: [['Name', (r) => esc(r.fullName)], ['Email', (r) => esc(r.email)], ['Role', (r) => badge(r.role)], ['Phone', (r) => esc(r.phone)]],
+    fields: [{ name: 'fullName', label: 'Full name', required: true }, { name: 'email', label: 'Email', type: 'email', required: true }, { name: 'password', label: 'Password (8+ chars)', type: 'password', required: true },
+      { name: 'role', label: 'Role', type: 'select', list: ['staff', 'owner', 'admin'], def: 'staff' }, { name: 'phone', label: 'Phone' }],
+    actions: [],
+  },
+};
 
-  view.innerHTML = `<div class="head"><h2>My Payments</h2></div>
-    <div class="panel scroll"><table class="dt">
-      <thead><tr><th>Month</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th><th></th></tr></thead>
-      <tbody>
-        ${payments.map((p) => `<tr>
-          <td><b>${esc(p.billingMonth)}</b></td>
-          <td>${money(p.amountDue)}</td>
-          <td>${money(p.amountPaid)}</td>
-          <td>${money(p.remainingBalance)}</td>
-          <td>${badge(p.status)}</td>
-          <td><button class="btn sm ghost" data-rcpt="${p.id}">Receipt</button></td>
-        </tr>`).join('')}
-      </tbody>
-    </table></div>`;
-
-  view.onclick = (e) => {
-    const b = e.target.closest('[data-rcpt]');
-    if (!b) return;
-    const p = payments.find((x) => x.id === Number(b.dataset.rcpt));
-    if (p) printReceipt(p);
+// ---------- applications review ----------
+function reviewApplication(a) {
+  const rooms = D.rooms.filter((r) => r.propertyId === a.propertyId && (r.availableBeds > 0 || r.id === a.assignedRoomId) && r.status !== 'Maintenance');
+  const m = openModal(`<div class="modal-head"><h2>${esc(a.referenceNumber)}</h2><button class="x" data-close>×</button></div>
+    <p><b>${esc(a.fullName)}</b> · ${esc(a.email)} ${a.emailConfirmed ? '<span class="badge b-ok">Email Confirmed</span>' : '<span class="badge b-warn">Email Unconfirmed</span>'} · ${esc(a.contactNumber)}<br><span class="muted">${esc(propName(a.propertyId))} · wants ${esc(a.preferredRoomType)} · move-in ${esc(a.expectedMoveInDate)} · ${a.occupants} occupant(s)</span></p>
+    <p>${esc(a.message) || '<i class="muted">No message.</i>'}</p>
+    <form id="rev"><div class="grid2"><div class="field"><label>Status</label><select name="status">${['Pending', 'Approved', 'Reserved', 'Rejected', 'Cancelled'].map((s) => `<option ${s === a.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>Assign room</label><select name="assignedRoomId"><option value="">— none —</option>${rooms.map((r) => `<option value="${r.id}" ${r.id === a.assignedRoomId ? 'selected' : ''}>${esc(r.roomNumber)} · ${esc(r.roomType)} · ${r.availableBeds} free · ${money(r.monthlyPrice)}</option>`).join('')}</select></div>
+    <div class="field"><label>Reservation date</label><input type="date" name="reservationDate" value="${esc(a.reservationDate || '')}"></div></div>
+    <button class="btn">Save</button></form>`);
+  $('#rev', m).onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api(`/applications/${a.id}/status`, { method: 'PATCH', body: Object.fromEntries(new FormData(e.target)) }); m.remove(); toast('Application updated.'); await refresh(); }
+    catch (err) { showErr(err); }
   };
 }
 
+// ---------- receipt ----------
 function printReceipt(p) {
+  const t = find('tenants', p.tenantId) || {};
   const w = window.open('', '_blank', 'width=560,height=720');
   if (!w) return toast('Allow pop-ups to print the receipt.', true);
   w.document.write(`<html><head><title>${esc(p.receiptNumber)}</title><style>body{font-family:Arial,sans-serif;max-width:460px;margin:30px auto;color:#111}
     h2{margin:0}table{width:100%;border-collapse:collapse;margin-top:14px}td{padding:7px 0;border-bottom:1px solid #ddd}td:last-child{text-align:right}.big{font-size:20px;font-weight:700}</style></head>
     <body><h2>CasaBatangueño</h2><p>Official payment receipt (class-project demo)</p><table>
     <tr><td>Receipt no.</td><td>${esc(p.receiptNumber)}</td></tr><tr><td>Reference</td><td>${esc(p.referenceNumber)}</td></tr>
-    <tr><td>Tenant</td><td>${esc(p.tenantName || customer.fullName)}</td></tr><tr><td>Property / Room</td><td>${esc(p.propertyName || '—')} / ${esc(p.roomNumber || '—')}</td></tr>
+    <tr><td>Tenant</td><td>${esc(t.fullName)}</td></tr><tr><td>Property / Room</td><td>${esc(propName(p.propertyId))} / ${esc((find('rooms', p.roomId) || {}).roomNumber || '—')}</td></tr>
     <tr><td>Billing month</td><td>${esc(p.billingMonth)}</td></tr><tr><td>Payment date</td><td>${esc(p.paymentDate || '—')}</td></tr><tr><td>Method</td><td>${esc(p.paymentMethod)}</td></tr>
     <tr><td>Amount due</td><td>${money(p.amountDue)}</td></tr><tr><td class="big">Amount paid</td><td class="big">${money(p.amountPaid)}</td></tr>
     <tr><td>Remaining balance</td><td>${money(p.remainingBalance)}</td></tr><tr><td>Status</td><td>${esc(p.status)}</td></tr></table>
@@ -214,111 +478,319 @@ function printReceipt(p) {
   w.document.close();
 }
 
-// ---------- my profile ----------
-function renderProfile(view) {
-  const profileDraft = readStore(CUSTOMER_PROFILE_DRAFT_KEY, null);
-  const draftName = profileDraft && profileDraft.fullName !== undefined ? profileDraft.fullName : customer.fullName;
-  const draftPhone = profileDraft && profileDraft.phone !== undefined ? profileDraft.phone : (customer.phone || '');
+// ---------- date range bar (dashboard + reports) ----------
+function rangeBar() {
+  const r = rangeState;
+  return `<div class="range no-print"><select id="rg">${[['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['all', 'All time'], ['custom', 'Custom range']]
+    .map(([v, l]) => `<option value="${v}" ${r.range === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <input type="date" id="rs" value="${r.start}" ${r.range === 'custom' ? '' : 'hidden'}><input type="date" id="re" value="${r.end}" ${r.range === 'custom' ? '' : 'hidden'}></div>`;
+}
+function bindRange(onChange) {
+  const apply = () => {
+    rangeState = { range: $('#rg').value, start: $('#rs').value, end: $('#re').value };
+    writeStore(OWNER_RANGE_KEY, rangeState);
+    if (rangeState.range !== 'custom' || (rangeState.start && rangeState.end)) onChange();
+    else { $('#rs').hidden = $('#re').hidden = false; }
+  };
+  $('#rg').onchange = apply; $('#rs').onchange = apply; $('#re').onchange = apply;
+}
+const rangeQuery = () => `range=${rangeState.range}&start=${rangeState.start}&end=${rangeState.end}`;
 
-  view.innerHTML = `<div class="head"><h2>My Profile</h2></div>
-    <div class="profile-grid">
-      <div class="panel">
-        <div class="nav-drop-head-row" style="margin-bottom:14px">
-          ${avatarHtml(customer, 'lg')}
-          <div class="nav-drop-head-info">
-            <h3 style="margin:0">Profile details</h3>
-            <small class="muted">${esc(customer.email)}</small>
-          </div>
+// ---------- dashboard ----------
+async function renderDashboard(view) {
+  view.innerHTML = `<div class="dash-hero-head">
+      <div class="dash-greeting">
+        <h1>Welcome, ${esc(user.fullName)}</h1>
+        <p>Live rental portfolio, room occupancy, and billing cashflow across Alangilan, Batangas City.</p>
+      </div>
+      ${rangeBar()}
+    </div>
+    <div id="dash"><div class="empty">Loading…</div></div>`;
+  bindRange(() => renderDashboard(view));
+  let data;
+  try { data = await api('/dashboard/summary?' + rangeQuery()); } catch (e) { return ($('#dash').innerHTML = `<div class="empty">${esc(e.message)}</div>`); }
+  const k = data.kpis, c = data.charts;
+  const pendingApps = (D.applications || []).filter((a) => a.status === 'Pending');
+  const recentPayments = [...(D.payments || [])].sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 5);
+  const recentApps = [...(D.applications || [])]
+    .sort((a, b) => (a.status === 'Pending' ? -1 : 1) - (b.status === 'Pending' ? -1 : 1) || Number(b.id) - Number(a.id))
+    .slice(0, 5);
+
+  const cards = [
+    ['Properties', k.totalProperties],
+    ['Buildings', k.totalBuildings],
+    ['Total rooms', k.totalRooms],
+    ['Available rooms', k.availableRooms, 'good'],
+    ['Occupied rooms', k.occupiedRooms],
+    ['Reserved rooms', k.reservedRooms],
+    ['Active tenants', k.totalTenants],
+    ['Expected monthly income', money(k.monthlyExpectedIncome)],
+    ['Collected', money(k.totalCollected), 'good'],
+    ['Pending balances', money(k.pendingPayments), 'warn'],
+    ['Overdue', money(k.overduePayments), 'bad'],
+    ['Expenses', money(k.monthlyExpenses), 'warn'],
+    ['Net income', money(k.netIncome), k.netIncome >= 0 ? 'good' : 'bad'],
+  ];
+
+  const propRowsHtml = (D.properties || []).map((p) => `
+    <div class="prop-snap-row" data-jump="properties" style="cursor:pointer">
+      <div class="prop-snap-main">
+        <div class="prop-snap-name">${esc(p.name)}</div>
+        <div class="prop-snap-meta">${esc(p.propertyType)} · ${p.availableRoomsCount}/${p.totalRoomsCount} rooms free</div>
+      </div>
+      <div class="prop-snap-right">
+        <span class="prop-price">${money(p.monthlyPrice)}<small style="font-weight:500;color:var(--ink-muted)">/mo</small></span>
+        ${badge(p.isPublished ? 'Active' : 'Cancelled').replace('Active', 'Published').replace('Cancelled', 'Hidden')}
+      </div>
+    </div>`).join('') || '<div class="empty">No properties yet.</div>';
+
+  const payRowsHtml = recentPayments.map((p) => `
+    <tr>
+      <td class="mono">${esc(p.receiptNumber)}</td>
+      <td><strong>${esc(tenantName(p.tenantId))}</strong><br><span class="muted" style="font-size:12px">${esc(propName(p.propertyId))} · ${esc(p.billingMonth)}</span></td>
+      <td class="mono">${money(p.amountPaid)} <span class="muted" style="font-size:11.5px">/ ${money(p.amountDue)}</span></td>
+      <td>${badge(p.status)}</td>
+      <td><button type="button" class="btn sm ghost" data-dash-rcpt="${p.id}">Receipt</button></td>
+    </tr>`).join('') || '<tr><td colspan="5" class="empty">No payments recorded yet.</td></tr>';
+
+  const appRowsHtml = recentApps.map((a) => `
+    <div class="app-mini-row">
+      <div class="app-mini-info">
+        <strong>${esc(a.fullName)} · <span class="mono" style="font-size:12px">${esc(a.referenceNumber)}</span></strong>
+        <span>${esc(propName(a.propertyId))} · ${esc(a.preferredRoomType)} · ${esc(a.expectedMoveInDate)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        ${badge(a.status)}
+        ${a.status !== 'Completed' ? `<button type="button" class="btn sm ghost" data-dash-review="${a.id}">Review</button>` : ''}
+      </div>
+    </div>`).join('') || '<div class="empty">No applications yet.</div>';
+
+  $('#dash').innerHTML = `
+    <div class="quick-actions no-print">
+      <button type="button" class="qa-pill is-primary" data-qa="pay">+ Record Payment</button>
+      <button type="button" class="qa-pill" data-qa="tenant">+ Add Tenant</button>
+      <button type="button" class="qa-pill" data-qa="room">+ Add Room</button>
+      <button type="button" class="qa-pill" data-qa="expense">+ Log Expense</button>
+      ${canManageProperty() ? '<button type="button" class="qa-pill" data-qa="property">+ Add Property</button>' : ''}
+      <button type="button" class="qa-pill" data-jump="applications">Review Applications ${pendingApps.length ? `<span class="qa-count">${pendingApps.length}</span>` : ''}</button>
+      <button type="button" class="qa-pill" data-jump="reports">Financial Reports</button>
+    </div>
+
+    <div class="hero-cards">
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <span class="hero-card-label">Net Income &amp; Cashflow</span>
+          <button type="button" class="hero-card-link" data-jump="payments">View payments →</button>
         </div>
-        <form id="profileForm">
-          <div class="field"><label>Full name *</label><input name="fullName" value="${esc(draftName)}" required></div>
-          <div class="field"><label>Email</label><input value="${esc(customer.email)}" disabled></div>
-          <div class="field"><label>Phone</label><input name="phone" value="${esc(draftPhone)}"></div>
-          <button class="btn">Save profile</button>
-        </form>
+        <div class="hero-balance-val">${money(k.netIncome)}</div>
+        <p class="hero-balance-sub">Expected monthly rent: <strong>${money(k.monthlyExpectedIncome)}</strong> across ${k.totalTenants} active tenant(s)</p>
+        <div class="hero-deltas">
+          <span class="delta-chip ok">+ ${money(k.totalCollected)} Collected</span>
+          <span class="delta-chip warn">${money(k.pendingPayments)} Pending</span>
+          <span class="delta-chip bad">− ${money(k.monthlyExpenses)} Expenses</span>
+          ${k.overduePayments > 0 ? `<span class="delta-chip bad">${money(k.overduePayments)} Overdue</span>` : ''}
+        </div>
+        <div class="hero-chart-box"><canvas id="cHero"></canvas></div>
       </div>
-      <div class="panel">
-        <h3>${customer.hasPassword ? 'Change password' : 'Set a password (optional)'}</h3>
-        <form id="passwordForm">
-          ${customer.hasPassword ? '<div class="field"><label>Current password *</label><input name="currentPassword" type="password" required autocomplete="current-password"></div>' : ''}
-          <div class="field"><label>New password (8+ chars) *</label><input name="newPassword" type="password" minlength="8" required autocomplete="new-password"></div>
-          <div class="field"><label>Confirm new password *</label><input name="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div>
-          <button class="btn">${customer.hasPassword ? 'Update password' : 'Save password'}</button>
-        </form>
-      </div>
-    </div>`;
 
-  const pForm = $('#profileForm');
-  if (pForm) {
-    pForm.addEventListener('input', () => {
-      writeStore(CUSTOMER_PROFILE_DRAFT_KEY, {
-        fullName: pForm.elements.fullName?.value ?? '',
-        phone: pForm.elements.phone?.value ?? '',
-      });
-    });
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <span class="hero-card-label">Properties &amp; Occupancy</span>
+          <button type="button" class="hero-card-link" data-jump="properties">View all →</button>
+        </div>
+        <div class="prop-snap-list">${propRowsHtml}</div>
+      </div>
+    </div>
+
+    <div class="kpis">${cards.map(([l, v, cl]) => `<div class="kpi ${cl || ''}"><small>${l}</small><b>${v}</b></div>`).join('')}</div>
+
+    <div class="recent-grid">
+      <div class="panel scroll">
+        <div class="panel-head-row">
+          <h3>Recent Payments</h3>
+          <button type="button" class="hero-card-link" data-jump="payments">All payments →</button>
+        </div>
+        <table class="dt">
+          <thead><tr><th>Receipt</th><th>Tenant / Property</th><th>Paid / Due</th><th>Status</th><th></th></tr></thead>
+          <tbody>${payRowsHtml}</tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head-row">
+          <h3>Recent Applications</h3>
+          <button type="button" class="hero-card-link" data-jump="applications">All applications →</button>
+        </div>
+        <div class="app-mini-list">${appRowsHtml}</div>
+      </div>
+    </div>
+
+    <div class="charts">${['Monthly rental income', 'Monthly expenses', 'Room occupancy', 'Payment status', 'Property performance']
+      .map((t, i) => `<div class="panel"><h3>${t}</h3><div class="chart-box"><canvas id="c${i}"></canvas></div></div>`).join('')}</div>`;
+
+  const dashEl = $('#dash');
+  dashEl.onclick = (e) => {
+    const qa = e.target.closest('[data-qa]');
+    if (qa) {
+      const mapCfg = { pay: 'payments', tenant: 'tenants', room: 'rooms', expense: 'expenses', property: 'properties' };
+      const target = mapCfg[qa.dataset.qa];
+      if (target && CFG[target]) openForm(CFG[target]);
+      return;
+    }
+    const jump = e.target.closest('[data-jump]');
+    if (jump) {
+      go(jump.dataset.jump);
+      return;
+    }
+    const rcptBtn = e.target.closest('[data-dash-rcpt]');
+    if (rcptBtn) {
+      const p = find('payments', rcptBtn.dataset.dashRcpt);
+      if (p) printReceipt(p);
+      return;
+    }
+    const revBtn = e.target.closest('[data-dash-review]');
+    if (revBtn) {
+      const a = find('applications', revBtn.dataset.dashReview);
+      if (a) reviewApplication(a);
+    }
+  };
+
+  const heroCanvas = $('#cHero');
+  if (heroCanvas) {
+    const ctx = heroCanvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 195);
+    grad.addColorStop(0, 'rgba(30, 95, 60, 0.22)');
+    grad.addColorStop(1, 'rgba(30, 95, 60, 0)');
+    charts.push(new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: c.months,
+        datasets: [
+          {
+            label: 'Collected Income',
+            data: c.incomeByMonth,
+            borderColor: '#1e5f3c',
+            backgroundColor: grad,
+            fill: true,
+            tension: 0.36,
+            borderWidth: 2,
+            pointRadius: 3,
+            pointBackgroundColor: '#1e5f3c',
+          },
+          {
+            label: 'Expenses',
+            data: c.expenseByMonth,
+            borderColor: '#b91c1c',
+            backgroundColor: 'transparent',
+            fill: false,
+            tension: 0.36,
+            borderWidth: 1.8,
+            borderDash: [4, 4],
+            pointRadius: 2.5,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, color: '#46574f', font: { family: 'Urbanist', size: 11 } } } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#72857c', font: { family: 'Urbanist', size: 11 } } },
+          y: { beginAtZero: true, grid: { color: 'rgba(20, 33, 27, 0.06)' }, ticks: { color: '#72857c', font: { family: 'Urbanist', size: 11 }, callback: (v) => '₱' + v.toLocaleString() } },
+        },
+      },
+    }));
   }
 
-  $('#profileForm').onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const updated = await cApi('/customer/profile', {
-        method: 'PUT',
-        body: Object.fromEntries(new FormData(e.target)),
-      });
-      writeStore(CUSTOMER_PROFILE_DRAFT_KEY, null);
-      customer = updated;
-      if ($('#whoName')) $('#whoName').textContent = updated.fullName;
-      toast('Profile updated.');
-    } catch (err) { showErr(err); }
+  const colors = ['#1e5f3c', '#2e7d52', '#4d9b6f', '#72b890', '#a3d9b7'];
+  const mk = (i, type, labels, datasets, extra = {}) => charts.push(new Chart($('#c' + i), { type, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, ...extra } }));
+  const scale = {
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#72857c' } },
+      y: { beginAtZero: true, grid: { color: 'rgba(20, 33, 27, 0.06)' }, ticks: { color: '#72857c', callback: (v) => '₱' + v.toLocaleString() } },
+    },
   };
+  mk(0, 'bar', c.months, [{ label: 'Income', data: c.incomeByMonth, backgroundColor: '#1e5f3c', borderRadius: 6 }], scale);
+  mk(1, 'bar', c.months, [{ label: 'Expenses', data: c.expenseByMonth, backgroundColor: '#d97706', borderRadius: 6 }], scale);
+  mk(2, 'doughnut', c.occupancy.labels, [{ data: c.occupancy.values, backgroundColor: ['#15803d', '#1d4ed8', '#b45309', '#b91c1c'], borderWidth: 0 }]);
+  mk(3, 'pie', c.paymentStatus.labels, [{ data: c.paymentStatus.values, backgroundColor: ['#15803d', '#b45309', '#1d4ed8', '#b91c1c'], borderWidth: 0 }]);
+  mk(4, 'bar', c.propertyPerformance.labels, [{ label: 'Collected', data: c.propertyPerformance.values, backgroundColor: colors, borderRadius: 6 }], {
+    indexAxis: 'y',
+    scales: {
+      x: { beginAtZero: true, grid: { color: 'rgba(20, 33, 27, 0.06)' }, ticks: { callback: (v) => '₱' + v.toLocaleString() } },
+      y: { grid: { display: false } },
+    },
+  });
+}
 
-  $('#passwordForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.target));
-    if (body.newPassword !== body.confirmPassword) {
-      return toast('New passwords do not match.', true);
-    }
-    try {
-      await cApi('/customer/password', {
-        method: 'PUT',
-        body: { currentPassword: body.currentPassword || '', newPassword: body.newPassword },
-      });
-      customer.hasPassword = true;
-      toast('Password updated.');
-      renderProfile(view);
-    } catch (err) { showErr(err); }
-  };
+// ---------- reports ----------
+async function renderReports(view) {
+  view.innerHTML = `<div class="head"><h2>Financial reports</h2>${rangeBar()}</div><div id="rep"><div class="empty">Loading…</div></div>`;
+  bindRange(() => renderReports(view));
+  let r;
+  try { r = await api('/reports/financial?' + rangeQuery()); } catch (e) { return ($('#rep').innerHTML = `<div class="empty">${esc(e.message)}</div>`); }
+  const s = r.summary, o = r.occupancy;
+  const table = (head, rows) => `<div class="scroll"><table class="dt"><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((x) => `<tr>${x.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${head.length}" class="empty">No data</td></tr>`}</table></div>`;
+  $('#rep').innerHTML = `<div class="tools no-print" style="margin-bottom:14px"><button class="btn ghost" id="print">🖨 Print</button><button class="btn ghost" id="pdf">PDF</button><button class="btn ghost" id="xls">Excel</button></div>
+    <div class="kpis">${[['Expected income', money(s.expectedIncome)], ['Collected', money(s.collected), 'good'], ['Outstanding', money(s.outstanding), 'warn'], ['Expenses', money(s.expenses), 'warn'], ['Net income', money(s.netIncome), s.netIncome >= 0 ? 'good' : 'bad'], ['Occupancy', o.percent + '%']]
+      .map(([l, v, cl]) => `<div class="kpi ${cl || ''}"><small>${l}</small><b>${v}</b></div>`).join('')}</div>
+    <div class="panel"><h3>Per property</h3>${table(['Property', 'Income', 'Expenses', 'Net'], r.byProperty.map((p) => [esc(p.name), money(p.income), money(p.expenses), money(p.income - p.expenses)]))}</div>
+    <div class="panel"><h3>Expenses by category</h3>${table(['Category', 'Amount'], r.byCategory.map((c) => [esc(c.category), money(c.amount)]))}</div>
+    <div class="panel"><h3>Per tenant</h3>${table(['Tenant', 'Paid', 'Balance'], r.byTenant.map((t) => [esc(t.name), money(t.paid), money(t.balance)]))}</div>
+    <div class="panel"><h3>Occupancy</h3>${table(['Total rooms', 'Occupied', 'Available', 'Reserved', 'Occupancy'], [[o.totalRooms, o.occupied, o.available, o.reserved, o.percent + '%']])}</div>`;
+  $('#print').onclick = () => window.print();
+  $('#pdf').onclick = () => exportPdf(r);
+  $('#xls').onclick = () => exportExcel(r);
+}
+function exportPdf(r) {
+  const doc = new jspdf.jsPDF();
+  const peso = (n) => 'PHP ' + Number(n).toLocaleString('en-PH');
+  doc.setFontSize(16); doc.text('CasaBatangueño - Financial Report', 14, 16);
+  doc.setFontSize(10); doc.text(`Period: ${r.range.start} to ${r.range.end}`, 14, 23);
+  const s = r.summary;
+  doc.autoTable({ startY: 28, head: [['Metric', 'Amount']], body: [['Expected income', peso(s.expectedIncome)], ['Collected', peso(s.collected)], ['Outstanding', peso(s.outstanding)], ['Expenses', peso(s.expenses)], ['Net income', peso(s.netIncome)], ['Occupancy', r.occupancy.percent + '%']] });
+  doc.autoTable({ head: [['Property', 'Income', 'Expenses']], body: r.byProperty.map((p) => [p.name, peso(p.income), peso(p.expenses)]) });
+  doc.autoTable({ head: [['Expense category', 'Amount']], body: r.byCategory.map((c) => [c.category, peso(c.amount)]) });
+  doc.save('CasaBatangueño-report.pdf');
+}
+function exportExcel(r) {
+  const wb = XLSX.utils.book_new(), s = r.summary;
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Metric', 'Amount'], ['Period', `${r.range.start} to ${r.range.end}`], ['Expected income', s.expectedIncome], ['Collected', s.collected], ['Outstanding', s.outstanding], ['Expenses', s.expenses], ['Net income', s.netIncome], ['Occupancy %', r.occupancy.percent]]), 'Summary');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(r.byProperty), 'Per property');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(r.byCategory), 'Expenses');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(r.byTenant), 'Per tenant');
+  XLSX.writeFile(wb, 'CasaBatangueño-report.xlsx');
 }
 
 // ---------- boot ----------
-let lastCustomerSync = 0;
-async function syncCustomerOnFocus() {
-  if (!customer || document.visibilityState === 'hidden') return;
-  if (Date.now() - lastCustomerSync < 4000) return;
+let lastOwnerSync = 0;
+async function syncOwnerOnFocus() {
+  if (!user || document.visibilityState === 'hidden') return;
+  if (Date.now() - lastOwnerSync < 4000) return;
   if (document.querySelector('.modal-back')) return;
-  lastCustomerSync = Date.now();
+  const active = document.activeElement;
+  if (active && active.closest('#view') && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) return;
+  lastOwnerSync = Date.now();
   try {
-    await loadData();
-    if (section === 'applications') renderApplications($('#view'));
-    else if (section === 'payments') renderPayments($('#view'));
+    await refresh();
   } catch {}
 }
 
 (async function boot() {
-  if (!localStorage.getItem(CUSTOMER_TOKEN_KEY)) return redirectToSite();
+  if (!localStorage.getItem(TOKEN_KEY)) return redirectToSite();
   try {
-    const me = await cApi('/auth/me');
-    if (me.role !== 'customer') {
-      localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+    const me = await api('/auth/me');
+    if (!me || me.role === 'customer') {
+      localStorage.removeItem(TOKEN_KEY);
       return redirectToSite();
     }
-    customer = me;
-    lastCustomerSync = Date.now();
-    await startPortal();
-    document.addEventListener('visibilitychange', syncCustomerOnFocus);
-    window.addEventListener('focus', syncCustomerOnFocus);
+    user = me;
+    lastOwnerSync = Date.now();
+    await startShell();
+    document.addEventListener('visibilitychange', syncOwnerOnFocus);
+    window.addEventListener('focus', syncOwnerOnFocus);
   } catch {
-    localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
     redirectToSite();
   }
 })();
