@@ -1,48 +1,6 @@
-/* common.js - helpers shared by both portals (API calls, escaping, formatting, toasts, draft persistence) */
+/* common.js - helpers shared by both portals (API calls, escaping, formatting, toasts) */
 const TOKEN_KEY = 'CasaBatangueño_token';
 const CUSTOMER_TOKEN_KEY = 'CasaBatangueño_customer_token';
-const AUTH_DRAFT_KEY = 'CasaBatangueño_auth_draft';
-const APPLY_DRAFT_KEY = 'CasaBatangueño_apply_draft';
-const SEARCH_DRAFT_KEY = 'CasaBatangueño_search_state';
-const CUSTOMER_SECTION_KEY = 'CasaBatangueño_customer_section';
-const CUSTOMER_PROFILE_DRAFT_KEY = 'CasaBatangueño_customer_profile_draft';
-const OWNER_SECTION_KEY = 'CasaBatangueño_owner_section';
-const OWNER_RANGE_KEY = 'CasaBatangueño_owner_range';
-const OWNER_TABLE_KEY = 'CasaBatangueño_owner_table';
-const OWNER_FORM_DRAFT_KEY = 'CasaBatangueño_owner_form_draft';
-
-function readStore(key, fallback = null) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeStore(key, value) {
-  try {
-    if (value === null || value === undefined) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
-}
-
-function readSession(key, fallback = null) {
-  try {
-    const raw = sessionStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeSession(key, value) {
-  try {
-    if (value === null || value === undefined) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {}
-}
-
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => '₱' + Number(n || 0).toLocaleString('en-PH', { maximumFractionDigits: 0 });
 const $ = (sel, root = document) => root.querySelector(sel);
